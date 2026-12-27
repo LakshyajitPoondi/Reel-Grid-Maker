@@ -1,0 +1,467 @@
+#root:has(.studio) {
+  max-width: none;
+  padding: 0 14px;
+}
+.studio {
+  display: grid;
+  grid-template-columns: 296px minmax(0, 1fr) 340px;
+  grid-template-rows: 62px minmax(208px, 1fr) minmax(150px, 0.76fr) auto;
+  gap: 10px;
+  height: 100dvh;
+  min-height: 735px;
+  padding-bottom: 10px;
+  scrollbar-color: #46464a transparent;
+  scrollbar-width: thin;
+}
+.studio .workspace {
+  display: contents;
+}
+.studio header {
+  grid-area: 1/1/2/3;
+  gap: 12px;
+  padding: 0;
+  flex-wrap: nowrap;
+}
+.studio header p,
+.studio .library button[hidden],
+.panels {
+  display: none;
+}
+.studio h1 {
+  font-size: 21px;
+}
+.studio button,
+.studio select {
+  min-height: 32px;
+  font-size: 12px;
+  padding: 0 9px;
+  gap: 6px;
+  border-radius: 7px;
+}
+.studio [aria-pressed="true"]:not(.transport button) {
+  background: #39393e;
+  color: white;
+}
+.studio .tools {
+  grid-area: 1/3;
+  justify-content: flex-end;
+}
+.studio :is(.help, > p[role="alert"]) {
+  position: fixed;
+  z-index: 6;
+  top: 54px;
+  right: 14px;
+  width: min(320px, 90vw);
+  padding: 16px;
+  background: #262629;
+  border: 1px solid #505056;
+  border-radius: 10px;
+  box-shadow: 0 6px 32px #0009;
+}
+.studio > p[role="alert"] {
+  right: auto;
+  left: 12px;
+  pointer-events: none;
+}
+.studio main:not(.large),
+.studio .workspace:has(.wave) main:not(.large) {
+  grid-area: 2/2/4/3;
+  height: auto;
+  position: static;
+  min-height: 0;
+}
+.studio :is(aside, .inspector, .library, .timeline, main) {
+  border-radius: 12px;
+  min-width: 0;
+}
+.studio :is(aside, .inspector, .library, .timeline) {
+  background: #151517;
+  border: 1px solid #303033;
+  overflow: auto;
+  padding: 14px;
+}
+.studio .library {
+  grid-area: 2/1;
+  margin: 0;
+}
+.studio aside {
+  grid-area: 3/1;
+  display: block;
+}
+.studio .sound {
+  padding: 0;
+  border: 0;
+}
+.studio .soundrow {
+  flex-wrap: wrap;
+}
+.studio .library h2 {
+  width: 100%;
+  font-size: 15px;
+}
+.studio .library .row {
+  gap: 5px;
+}
+.studio .library .row button {
+  font-size: 11px;
+  padding: 0 6px;
+}
+.studio .library .row button svg {
+  display: none;
+}
+.studio .library p {
+  font-size: 11px;
+}
+.studio .photos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  overflow: visible;
+}
+.studio :is(.thumb, .card, .add) {
+  width: 100%;
+  height: auto;
+}
+.studio :is(.thumb, .add) {
+  aspect-ratio: 1;
+  padding: 0;
+}
+.studio .actions {
+  gap: 0;
+}
+.studio .actions button {
+  width: 25%;
+  padding: 0;
+}
+.studio .inspector {
+  grid-area: 2/3/4/4;
+  padding-top: 0;
+  font-size: 13px;
+}
+.studio .inspector > * {
+  margin: 13px 0;
+}
+.studio .tabs {
+  display: flex;
+  gap: 2px;
+  background: #151517;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--edge);
+  margin: 0;
+  flex-wrap: wrap;
+}
+.studio .tabs button {
+  flex: 1;
+  padding: 0 4px;
+  font-size: 11px;
+  background: none;
+  border: 0;
+  color: #aaaab3;
+}
+.studio .inspector :is(.field, .toggle, .menu),
+.studio .timeline label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.studio select {
+  width: 60%;
+  appearance: auto;
+  padding-left: 8px;
+}
+.studio input:not([type="range"], [type="checkbox"]) {
+  border: 1px solid #3e3e42;
+  border-radius: 6px;
+  background: #202023;
+  min-height: 30px;
+  padding: 4px 6px;
+  width: 84px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.studio .num input[type="range"] {
+  width: 100%;
+  height: 12px;
+}
+.studio input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+}
+.studio details {
+  border-block: 1px solid #303033;
+  padding: 11px 0;
+}
+.studio summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.studio details > *:not(summary) {
+  margin: 10px 0;
+}
+.studio details input[placeholder] {
+  width: 100%;
+}
+.studio dialog.inspector {
+  padding: 16px;
+}
+.studio .align,
+.reveal {
+  display: grid;
+  gap: 3px;
+  grid-template-columns: repeat(3, 36px);
+  max-height: 320px;
+  overflow: auto;
+}
+.studio .reveal button {
+  padding: 0;
+  min-height: 27px;
+  font-size: 11px;
+}
+.studio .reveal button:disabled {
+  opacity: 1;
+  background: #444449;
+}
+.studio .timeline {
+  grid-area: 4/1/5/4;
+  padding: 8px 14px;
+  font-size: 12px;
+  overflow: visible;
+}
+.timeline .row {
+  gap: 8px;
+}
+.timeline .row button {
+  min-height: 28px;
+}
+.timeline input[type="range"] {
+  width: 90px;
+}
+.timeline .legend {
+  color: #a4d5ff;
+}
+.legend em {
+  font-style: normal;
+  color: #aaa;
+}
+.legend b {
+  color: #ffcb89;
+}
+.scroll {
+  overflow-x: auto;
+  margin: 6px 0;
+  scrollbar-width: thin;
+}
+.tracks {
+  position: relative;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  cursor: crosshair;
+}
+.ruler {
+  display: flex;
+  color: #a1a1a8;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.ruler span {
+  flex: 1;
+  border-left: 1px solid #454549;
+  padding-left: 4px;
+}
+.audioTrack,
+.beats,
+.clips {
+  position: relative;
+  margin: 3px 0;
+  background: #202023;
+}
+.audioTrack,
+.audioTrack svg {
+  height: 30px;
+  width: 100%;
+}
+.audioTrack svg {
+  position: relative;
+  pointer-events: none;
+}
+.audioTrack div,
+.audioTrack b,
+.beats i,
+.clips > div,
+.cursor {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+.audioTrack div {
+  background: #39434a;
+}
+.audioTrack b,
+.beats i {
+  width: 12px;
+  transform: translateX(-50%);
+  cursor: ew-resize;
+  border-inline: 5px solid transparent;
+  background: #fafafa;
+  background-clip: padding-box !important;
+}
+.audioTrack b {
+  width: 16px;
+}
+.beats {
+  height: 18px;
+}
+.beats i.detected {
+  background: #a4d5ff;
+}
+.beats i.user {
+  background: #ffcb89;
+}
+.beats i.generated {
+  background: #999;
+}
+.beats i.active {
+  border-width: 3px;
+  background: white;
+}
+.clips {
+  height: 44px;
+}
+.clips > div {
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  background: #34343b;
+  border: 1px solid #141415;
+  border-radius: 6px;
+  color: #eee;
+  cursor: pointer;
+}
+.clips .chosen {
+  border-color: white;
+}
+.clips > div > div {
+  position: absolute;
+  background: #242427;
+  height: 100%;
+}
+.clips img,
+.clips span {
+  position: relative;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.clips img {
+  height: 100%;
+  margin-right: 6px;
+}
+.cursor {
+  pointer-events: none;
+  width: 2px;
+  background: #ff9777;
+  box-shadow: 0 0 3px black;
+}
+@media (max-width: 1100px) {
+  .studio {
+    grid-template-columns: 280px minmax(0, 1fr) 308px;
+  }
+  .studio .tabs button {
+    font-size: 10px;
+  }
+  .studio .library .row button {
+    font-size: 10px;
+  }
+}
+@media (max-width: 1000px) {
+  #root:has(.studio) {
+    padding: 0 8px;
+  }
+  .studio {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    min-height: 0;
+    gap: 8px;
+  }
+  .studio header {
+    padding: 12px 0 0;
+    gap: 4px;
+  }
+  .studio header > div {
+    width: auto;
+  }
+  .studio h1 {
+    font-size: 17px;
+    gap: 5px;
+  }
+  .studio header button {
+    padding: 0 7px;
+    font-size: 11px;
+  }
+  .studio header svg,
+  .studio .brand {
+    display: none;
+  }
+  .studio .tools {
+    order: 0;
+    justify-content: space-between;
+  }
+  .studio header {
+    order: -2;
+  }
+  .studio main:not(.large),
+  .studio .workspace:has(.wave) main:not(.large) {
+    order: 1;
+    height: clamp(300px, 46dvh, 520px);
+  }
+  .studio .panels {
+    display: block;
+    order: 2;
+  }
+  .studio .panels button {
+    padding: 0 3px;
+    font-size: 11px;
+  }
+  .studio :is(aside, .library, .inspector, .timeline) {
+    order: 3;
+  }
+  .studio:not([data-panel="Inspector"]) > .inspector,
+  .studio:not([data-panel="Photos"]) .library,
+  .studio:not([data-panel="Soundtrack"]) aside,
+  .studio:not([data-panel="Timeline"]) .timeline {
+    display: none;
+  }
+  .studio .photos {
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  }
+  .studio .timeline {
+    overflow: hidden;
+  }
+  .studio .tabs button {
+    min-height: 38px;
+  }
+  .studio .actions button {
+    min-height: 40px;
+  }
+  .studio .transport {
+    gap: 4px;
+  }
+}
+
+.cut-controls {
+  margin: 0;
+  border: 0;
+  padding: 0;
+  min-width: 0;
+}
+.cut-controls > * {
+  margin: 13px 0;
+}
+.cut-controls:disabled {
+  opacity: 0.55;
+}

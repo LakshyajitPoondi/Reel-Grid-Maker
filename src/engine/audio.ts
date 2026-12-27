@@ -1,0 +1,85 @@
+import { useProject } from "../store.ts";
+export const reliable = 0.58;
+export type Detection = { bpm: number; markers: number[]; confidence: number };
+export type Track = {
+  id: number;
+  name: string;
+  duration: number;
+  start: number;
+  end: number;
+  volume: number;
+  muted: boolean;
+  edits?: import("./markers.ts").Marker[];
+  anchor?: number;
+  auto: boolean;
+  offset: number;
+  detected?: Detection;
+  peaks?: Float32Array;
+};
+export type Sound = { buffer: AudioBuffer; ctx: AudioContext; gain: GainNode };
+let sound: Sound | undefined,
+  revision = 0;
+export function currentSound() {
+  return sound;
+}
+function release(old?: Sound) {
+  if (old) {
+    old.gain.disconnect();
+    void old.ctx.close();
+  }
+}
+export async function importTrack(file: File) {
+  const id = ++revision;
+  const ctx = new AudioContext();
+  try {
+    const buffer = await ctx.decodeAudioData(await file.arrayBuffer());
+    if (id !== revision) {
+      void ctx.close();
+      return;
+    }
+    if (buffer.duration < 0.01) throw Error();
+    const gain = ctx.createGain();
+    gain.connect(ctx.destination);
+    const old = sound;
+    sound = { ctx, gain, buffer };
+    const p = useProject.getState();
+    useProject.setState({
+      audio: {
+        id,
+        name: file.name,
+        duration: buffer.duration,
+        start: 0,
+        end: buffer.duration,
+        volume: 1,
+        muted: false,
+        auto: true,
+        offset: 0,
+      },
+      timing: {
+        ...p.timing,
+        mode: "BPM",
+        byTiles: false,
+        beats: p.engine ? p.timing.beats : beatSpeeds[p.speed],
+        loop: p.engine ? p.timing.loop : false,
+      },
+    });
+    release(old);
+  } catch {
+    void ctx.close();
+    if (id === revision)
+      throw Error(
+        "Cannot decode this audio. Check the file or try a WAV or MP3 supported by your browser.",
+      );
+  }
+}
+export const beatSpeeds = { Slow: 8, Normal: 4, Fast: 2 };
+export function removeTrack() {
+  ++revision;
+  const old = sound;
+  sound = undefined;
+  useProject.setState((p) => ({
+    audio: undefined,
+    timing: p.engine ? p.timing : { ...p.timing, mode: "Fixed" },
+  }));
+  release(old);
+}

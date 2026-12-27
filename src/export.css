@@ -1,0 +1,77 @@
+.export {
+  width: min(420px, 94vw);
+  max-height: 92dvh;
+  padding: 24px;
+  overflow: auto;
+}
+.export h2 {
+  font-size: 19px;
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+.export h2 span,
+.export p,
+.export small {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.export p,
+.export small {
+  margin: 12px 0;
+}
+.export .row {
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+}
+.export button {
+  padding: 0 16px;
+}
+.export-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.export label {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  min-width: 0;
+  font-size: 12px;
+}
+.export label.include {
+  display: flex;
+  align-self: end;
+  min-height: 38px;
+}
+.export input[type="checkbox"] {
+  flex: none;
+  width: 15px;
+  height: 15px;
+}
+.export select,
+.export input:not([type="checkbox"]) {
+  width: 100%;
+  height: 38px;
+  min-width: 0;
+  padding: 0 9px;
+  background: #202023;
+  border: 1px solid #39393c;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.export progress {
+  width: 100%;
+  height: 8px;
+}
+.export [role="status"] {
+  color: #f0d8b2;
+}
+@media (max-width: 360px) {
+  .export-fields {
+    grid-template-columns: 1fr;
+  }
+}
