@@ -14,6 +14,7 @@ import {
   Undo2,
   GripVertical,
   Images,
+  Crop as CropIcon,
 } from "lucide-react";
 import { load, samples } from "./engine/imageManager";
 import { timing } from "./engine/timing";
@@ -43,6 +44,7 @@ function App() {
   const [busy, setBusy] = useState(true),
     [error, message] = useState(""),
     [editing, edit] = useState<number | null>(null);
+  const [selected, select] = useState<number>();
   const canUndo = useHistory((s) => s.undo);
   const [drag, highlight] = useState<number | null>(null),
     [over, setOver] = useState(false);
@@ -67,6 +69,7 @@ function App() {
   function change(next: Photo[], index = 0) {
     message("");
     update({ photos: next });
+    select(next[index]?.id);
     seek(index);
   }
   function pick(index: number | null = null) {
@@ -115,7 +118,7 @@ function App() {
   }
   return (
     <div
-      className={(advanced ? "studio " : "") + (over ? "dropping" : "")}
+      className={(advanced ? "studio " : "quick ") + (over ? "dropping" : "")}
       data-panel={panel}
       onDragOver={(e) => {
         e.preventDefault();
@@ -252,12 +255,16 @@ function App() {
               : photos.length === 20
                 ? "20-photo limit reached. "
                 : ""}
-          Drop files here, drag to reorder or select a photo to crop.
+          Drag to reorder or select a photo to crop.
         </p>
         <div className="photos">
           {photos.map((p, i) => (
             <div
-              className={"card " + (drag === i ? "target" : "")}
+              className={
+                "card " +
+                (selected === p.id ? "selected " : "") +
+                (drag === i ? "target" : "")
+              }
               data-index={i}
               key={i}
               onDragOver={(e) => {
@@ -285,12 +292,14 @@ function App() {
                 }}
                 onDragEnd={() => highlight(null)}
                 onClick={() => {
+                  select(p.id);
                   seek(i);
                   edit(i);
                 }}
                 aria-label={"Adjust photo " + (i + 1)}
               >
                 <img draggable={false} src={p.thumb} alt={p.name} />
+                <CropIcon className="crop-icon" />
                 <b>{String(i + 1).padStart(2, "0")}</b>
               </button>
               <span

@@ -5,7 +5,7 @@ import { importTrack, removeTrack, reliable, type Track } from "./engine/audio";
 import { timing } from "./engine/timing";
 import { transport } from "./engine/playback";
 import { analyze } from "./engine/worker";
-import { Choice, Field } from "./Fields";
+import { Choice, Field, progressStyle } from "./Fields";
 import { Wave } from "./Wave";
 import type { Project } from "./project";
 
@@ -141,7 +141,19 @@ export function Soundtrack() {
       </h3>
       {error && <p role="alert">{error}</p>}
       {!a ? (
-        <p>Drop a song here to sync your photos. Audio stays on this device.</p>
+        <>
+          <Field
+            label="BPM"
+            value={t.bpm}
+            min={40}
+            max={240}
+            step={0.001}
+            set={(bpm) => update({ timing: { ...t, bpm, mode: "BPM" } })}
+          />
+          {t.mode === "Fixed" && (
+            <p>Editing BPM switches from seconds to beats.</p>
+          )}
+        </>
       ) : (
         <>
           <div className="soundrow">
@@ -160,6 +172,16 @@ export function Soundtrack() {
           <Wave track={a} />
           <div className="soundrow">
             <button
+              onClick={() => window.dispatchEvent(new Event("toggle-play"))}
+            >
+              Play / pause
+            </button>
+            <button onClick={() => change({ start: 0, end: a.duration })}>
+              Reset trim
+            </button>
+          </div>
+          <div className="soundrow">
+            <button
               title={a.muted ? "Unmute" : "Mute"}
               onClick={() => change({ muted: !a.muted })}
             >
@@ -172,14 +194,31 @@ export function Soundtrack() {
               max="1"
               step=".01"
               value={a.volume}
+              style={progressStyle(a.volume, 0, 1)}
               onChange={(e) => change({ volume: +e.target.value })}
             />
+            <Field
+              label="Volume (%)"
+              value={Math.round(100 * a.volume)}
+              max={100}
+              set={(v) => change({ volume: v / 100 })}
+            />
+          </div>
+          <div className="trim">
             <Field
               label="Start (s)"
               value={a.start}
               step={0.001}
               max={Math.floor((a.end - 0.001) * 1000) / 1000}
               set={(start) => change({ start })}
+            />
+            <Field
+              label="Trim end (s)"
+              min={a.start + 0.001}
+              step={0.001}
+              max={a.duration}
+              value={+a.end.toFixed(3)}
+              set={(end) => change({ end })}
             />
           </div>
           {short > 0.00001 && (
@@ -322,17 +361,6 @@ export function Soundtrack() {
                 set={(hold) => change({}, { hold })}
               />
             )}
-            <Field
-              label="Trim end (s)"
-              min={a.start + 0.001}
-              step={0.001}
-              max={a.duration}
-              value={+a.end.toFixed(3)}
-              set={(end) => change({ end })}
-            />
-            <button onClick={() => change({ start: 0, end: a.duration })}>
-              Reset trim
-            </button>
           </details>
         </>
       )}

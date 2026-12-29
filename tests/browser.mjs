@@ -31,6 +31,9 @@ try {
     await advanced(page, "/" + harness);
     assert.deepEqual(errors, []);
   } else if (process.env.AUDIO_ONLY) {
+    // Match the full suite's starting duration and loop state for checkAudio.
+    await page.getByLabel("Creative preset").selectOption("Classic");
+    await page.getByTitle("Loop").click();
     await checkAudio(page, "/" + harness);
     assert.deepEqual(errors, []);
     console.log("Audio checks passed");

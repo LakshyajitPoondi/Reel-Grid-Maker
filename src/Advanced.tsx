@@ -20,6 +20,7 @@ import {
   creative,
   styles,
   modes,
+  revealMode,
   cut,
   revise,
   type Reveal as Settings,
@@ -66,19 +67,7 @@ function number(
   step = 1,
   range = true,
 ) {
-  return (
-    <div className="num">
-      <Field {...{ label, value, set, max, min, step }} />
-      {range && (
-        <input
-          type="range"
-          aria-label={label + " slider"}
-          {...{ value, max, min, step }}
-          onChange={(e) => set(+e.target.value)}
-        />
-      )}
-    </div>
-  );
+  return <Field slider={range} {...{ label, value, set, max, min, step }} />;
 }
 function toggle(label: string, value: boolean, set: (v: boolean) => void) {
   return <Toggle {...{ label, value, set }} />;
@@ -446,17 +435,7 @@ function Editorial({ index, tab }: { index: number; tab: string }) {
         {tab === "Animation" && (
           <>
             {menu("Reveal mode", v.mode, modes, (mode) =>
-              set({
-                mode,
-                bias:
-                  mode === "Dark First"
-                    ? 0
-                    : mode === "Bright First"
-                      ? 1
-                      : mode === "Random"
-                        ? 0.5
-                        : 0.72,
-              }),
+              set(revealMode(mode)),
             )}
             {number(
               "Brightness bias",
@@ -903,7 +882,7 @@ function Presets() {
   });
   const [choice, C] = useState<string>(p.engine?.style ?? "Classic wave");
   const patch = Object.hasOwn(styles, choice)
-    ? creative(p, choice as Style)
+    ? { engine: creative(p, choice as Style).engine }
     : presets[choice]?.(p);
   return (
     <details>

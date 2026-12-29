@@ -4,7 +4,9 @@ import {
   SlidersHorizontal,
   Download,
   Shuffle,
-  ChevronDown,
+  Ratio,
+  Grid3X3,
+  WandSparkles,
 } from "lucide-react";
 import { formats, type Format, type Project } from "./project";
 import { densities, dimensions } from "./engine/grid";
@@ -16,10 +18,12 @@ import {
   creative,
   autoGrid,
   styles,
+  modes,
+  revealMode,
   revise,
   type Style,
 } from "./engine/editorial";
-import { Choice, Field } from "./Fields";
+import { Choice, Field, Toggle } from "./Fields";
 const keys = <T extends object>(v: T) => Object.keys(v) as (keyof T & string)[];
 const labels = [
   "Vertical reels",
@@ -40,9 +44,19 @@ export function Controls({
 }) {
   const [exporting, show] = useState(false);
   const p = useProject(),
-    { format, grid, density, pattern, speed, timing, grain } = p;
-  const auto = advanced ? grid : dimensions(format, densities[density]),
-    custom = grid.rows !== auto.rows || grid.cols !== auto.cols;
+    { format, grid, pattern, speed, timing, grain } = p;
+  const fitted = autoGrid(format);
+  const matches = ({ cols, rows }: typeof fitted) =>
+    cols === grid.cols && rows === grid.rows;
+  const selected = !advanced
+    ? keys(densities).find((k) => matches(dimensions(format, densities[k])))
+    : undefined;
+  const automatic = p.engine && matches(fitted);
+  const [link, linkGaps] = useState(false);
+  const linked = link && grid.gapX === grid.gapY;
+  const setGrid = (patch: Partial<Project["grid"]>) =>
+    update({ grid: { ...grid, ...patch } });
+  const count = grid.rows * grid.cols;
   const customMotion =
     !Object.values(motions).some((m) => m === pattern) ||
     Object.values(p.overrides).some((o) => o.pattern || o.animation) ||
@@ -75,10 +89,13 @@ export function Controls({
     <aside>
       {!advanced && (
         <>
-          {" "}
           <section>
             <h3>
-              Format <small>{formats[format].join(" x ")}</small>
+              <span>
+                <Ratio />
+                Format
+              </span>{" "}
+              <small>{formats[format].join(" × ")} px</small>
             </h3>
             <div className="formats">
               {keys(formats).map((f, i) => {
@@ -90,14 +107,14 @@ export function Controls({
                     title={labels[i]}
                     aria-pressed={f === format}
                     onClick={() =>
-                      p.engine
+                      automatic
                         ? update({
                             format: f,
                             grid: { ...grid, ...autoGrid(f) },
                           })
-                        : custom
+                        : !selected
                           ? update({ format: f })
-                          : layout(f, density)
+                          : layout(f, selected)
                     }
                   >
                     <i style={{ width: w * scale, height: h * scale }} />
@@ -106,60 +123,236 @@ export function Controls({
                 );
               })}
             </div>
-
+          </section>
+          <section>
             <h3>
-              <label htmlFor="creative">Creative preset</label>
-              <small>
-                {grid.cols} × {grid.rows} tiles
-              </small>
+              <span>
+                <Grid3X3 />
+                Grid
+              </span>
+              <small>{count} / 192 tiles</small>
             </h3>
-            <div className="select">
-              <SlidersHorizontal />
-              <select
-                id="creative"
-                value={p.engine?.style ?? "Classic"}
-                onChange={(e) =>
-                  update(
-                    e.target.value === "Classic"
-                      ? {
-                          engine: undefined,
-                          timing: {
-                            ...useProject.getInitialState().timing,
-                            loop: timing.loop,
-                            bpm: timing.bpm,
-                            mode: p.audio ? "BPM" : "Fixed",
-                          },
-                        }
-                      : creative(p, e.target.value as Style),
-                  )
+            <div className="dimensions">
+              <Field
+                label="Rows"
+                min={1}
+                max={Math.floor(192 / grid.cols)}
+                value={grid.rows}
+                set={(rows) => setGrid({ rows })}
+              />
+              <Field
+                label="Columns"
+                min={1}
+                max={Math.floor(192 / grid.rows)}
+                value={grid.cols}
+                set={(cols) => setGrid({ cols })}
+              />
+            </div>
+            {p.custom.length > 0 && (
+              <p>Changing dimensions clears the saved reveal.</p>
+            )}
+            <h4>
+              Grid density{" "}
+              {!selected && <small>{automatic ? "Auto-fit" : "Custom"}</small>}
+            </h4>
+            <Choice
+              options={keys(densities)}
+              value={selected}
+              onChange={(v) => layout(format, v)}
+            />
+            <details>
+              <summary>More grid settings</summary>
+              <button
+                onClick={() =>
+                  setGrid(p.engine ? fitted : dimensions(format, count))
                 }
               >
-                {keys(styles).map((s) => (
-                  <option key={s}>{s}</option>
-                ))}
-                <option value="Classic">Classic patterns</option>
-              </select>
-              <ChevronDown />
+                Auto-fit to aspect ratio
+              </button>
+              <Toggle
+                label="Lock square tiles"
+                value={grid.square}
+                set={(square) => setGrid({ square })}
+              />
+              <Toggle
+                label="Link gaps"
+                value={linked}
+                set={(v) => {
+                  linkGaps(v);
+                  if (v) setGrid({ gapY: grid.gapX });
+                }}
+              />
+              {(["gapX", "gapY", "padding"] as const).map((key, i) => (
+                <Field
+                  key={key}
+                  slider
+                  label={["Horizontal gap", "Vertical gap", "Padding"][i]}
+                  max={i === 2 ? 400 : 100}
+                  value={grid[key]}
+                  set={(v) =>
+                    setGrid(
+                      linked && i < 2 ? { gapX: v, gapY: v } : { [key]: v },
+                    )
+                  }
+                />
+              ))}
+              <Toggle
+                label="Grid lines"
+                value={grid.lines}
+                set={(lines) => setGrid({ lines })}
+              />
+              {grid.lines && (
+                <>
+                  <Field
+                    slider
+                    label="Line thickness"
+                    min={1}
+                    max={30}
+                    value={grid.thickness}
+                    set={(thickness) => setGrid({ thickness })}
+                  />
+                  <Field
+                    slider
+                    label="Line opacity"
+                    step={0.01}
+                    max={1}
+                    value={grid.opacity}
+                    set={(opacity) => setGrid({ opacity })}
+                  />
+                  <label className="field">
+                    Line colour
+                    <input
+                      type="color"
+                      value={grid.color}
+                      onChange={(e) => setGrid({ color: e.target.value })}
+                    />
+                  </label>
+                </>
+              )}
+            </details>
+          </section>
+          <section>
+            <h3>
+              <span>
+                <WandSparkles />
+                Creative
+              </span>
+            </h3>
+            <div className="pair">
+              <div>
+                <label htmlFor="creative">Creative preset</label>
+                <select
+                  id="creative"
+                  value={p.engine?.style ?? "Classic"}
+                  onChange={(e) =>
+                    update(
+                      e.target.value === "Classic"
+                        ? {
+                            engine: undefined,
+                            timing: {
+                              ...(p.audio
+                                ? timing
+                                : useProject.getInitialState().timing),
+                              loop: timing.loop,
+                              bpm: timing.bpm,
+                              mode: p.audio ? timing.mode : "Fixed",
+                            },
+                          }
+                        : {
+                            engine: creative(p, e.target.value as Style).engine,
+                            ...(!p.engine && !p.audio
+                              ? {
+                                  timing: {
+                                    ...timing,
+                                    mode: "BPM",
+                                    beats: 2,
+                                    byTiles: false,
+                                  },
+                                }
+                              : {}),
+                          },
+                    )
+                  }
+                >
+                  {keys(styles).map((s) => (
+                    <option key={s}>{s}</option>
+                  ))}
+                  <option value="Classic">Classic patterns</option>
+                </select>
+              </div>
+              {p.engine ? (
+                <div>
+                  <label htmlFor="reveal">Animation pattern</label>
+                  <select
+                    id="reveal"
+                    value={p.engine.global.mode}
+                    onChange={(e) =>
+                      update(
+                        revise(
+                          p,
+                          -1,
+                          revealMode(e.target.value as (typeof modes)[number]),
+                        ),
+                      )
+                    }
+                  >
+                    {modes.map((m) => (
+                      <option key={m}>{m}</option>
+                    ))}
+                  </select>
+                </div>
+              ) : (
+                <div>
+                  <label htmlFor="motion">Transition pattern</label>
+                  <select
+                    id="motion"
+                    value={customMotion ? "custom" : pattern}
+                    onChange={(e) =>
+                      update({
+                        pattern: e.target.value as Project["pattern"],
+                        animation: useProject.getInitialState().animation,
+                        overrides: Object.fromEntries(
+                          Object.entries(p.overrides).map(([k, o]) => [
+                            k,
+                            { timing: o.timing },
+                          ]),
+                        ),
+                      })
+                    }
+                  >
+                    {customMotion && (
+                      <option value="custom" disabled>
+                        Custom
+                      </option>
+                    )}
+                    {keys(motions).map((k) => (
+                      <option key={k} value={motions[k]}>
+                        {k}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
             </div>
+            <button
+              className="random"
+              onClick={() =>
+                update(
+                  p.engine
+                    ? revise(p, -1, "regenerate")
+                    : {
+                        pattern: "Seeded random",
+                        seed: (p.seed + 1) % 1000000,
+                      },
+                )
+              }
+            >
+              <Shuffle />
+              Randomize transitions
+            </button>
             {p.engine && (
               <>
-                <div className="quick-actions">
-                  <button onClick={() => update(revise(p, -1, "regenerate"))}>
-                    <Shuffle />
-                    Randomize transitions
-                  </button>
-                  {!p.audio && timing.mode === "BPM" && (
-                    <Field
-                      label="BPM"
-                      value={timing.bpm}
-                      min={40}
-                      max={240}
-                      step={0.001}
-                      set={(bpm) => update({ timing: { ...timing, bpm } })}
-                    />
-                  )}
-                </div>
-                <h3>Photo duration</h3>
+                <h4>Photo duration</h4>
                 <Choice
                   options={["1 beat", "2 beats", "4 beats", "Custom"]}
                   value={
@@ -197,64 +390,8 @@ export function Controls({
             )}
             {!p.engine && (
               <>
-                <h3>
-                  Grid density{" "}
-                  <small>
-                    {custom ? "Custom · " : ""}
-                    {grid.cols * grid.rows} tiles
-                  </small>
-                </h3>
-                <Choice
-                  options={keys(densities)}
-                  value={custom ? undefined : density}
-                  onChange={(v) => layout(format, v)}
-                />
-                <label className="switch">
-                  Grid lines
-                  <input
-                    type="checkbox"
-                    checked={grid.lines}
-                    onChange={(e) =>
-                      update({ grid: { ...grid, lines: e.target.checked } })
-                    }
-                  />
-                </label>
-                <h3>
-                  <label htmlFor="motion">Transition pattern</label>
-                </h3>
-                <div className="select">
-                  <Shuffle />
-                  <select
-                    id="motion"
-                    value={customMotion ? "custom" : pattern}
-                    onChange={(e) =>
-                      update({
-                        pattern: e.target.value as Project["pattern"],
-                        animation: useProject.getInitialState().animation,
-                        overrides: Object.fromEntries(
-                          Object.entries(p.overrides).map(([k, o]) => [
-                            k,
-                            { timing: o.timing },
-                          ]),
-                        ),
-                      })
-                    }
-                  >
-                    {customMotion && (
-                      <option value="custom" disabled>
-                        Custom
-                      </option>
-                    )}
-                    {keys(motions).map((k) => (
-                      <option key={k} value={motions[k]}>
-                        {k}
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown />
-                </div>
-                <h3>
-                  Speed {customSpeed && <small>Custom</small>}
+                <h4>
+                  Photo duration · Speed {customSpeed && <small>Custom</small>}
                   {timing.mode === "BPM" && (
                     <small>
                       {timing.byTiles
@@ -262,7 +399,7 @@ export function Controls({
                         : timing.beats + " beats per photo"}
                     </small>
                   )}
-                </h3>
+                </h4>
                 <Choice
                   options={keys(speeds)}
                   value={customSpeed ? undefined : speed}
@@ -286,7 +423,37 @@ export function Controls({
                 />
               </>
             )}
-            <h3>Film grain {customGrain && <small>Custom</small>}</h3>
+            {p.engine && (
+              <details>
+                <summary>Custom animation settings</summary>
+                <Field
+                  slider
+                  label="Steps"
+                  min={2}
+                  max={8}
+                  value={p.engine.global.steps}
+                  set={(steps) => update(revise(p, -1, { steps }))}
+                />
+                <Field
+                  slider
+                  label="Transition ratio"
+                  min={0.05}
+                  max={1}
+                  step={0.01}
+                  value={p.engine.global.ratio}
+                  set={(ratio) => update(revise(p, -1, { ratio }))}
+                />
+                <Field
+                  slider
+                  label="Spatial coherence"
+                  max={1}
+                  step={0.01}
+                  value={p.engine.global.coherence}
+                  set={(coherence) => update(revise(p, -1, { coherence }))}
+                />
+              </details>
+            )}
+            <h4>Film grain {customGrain && <small>Custom</small>}</h4>
             <Choice
               options={keys(levels)}
               value={
@@ -308,7 +475,8 @@ export function Controls({
       )}
       <Soundtrack />
       {!advanced && (
-        <div className="future">
+        <div className="finish">
+          <h3>Export &amp; editing</h3>
           <button onClick={open}>
             <SlidersHorizontal />
             Open advanced editor

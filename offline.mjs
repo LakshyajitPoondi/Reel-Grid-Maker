@@ -7,7 +7,7 @@ const {output}=await build({
     const worker=id.endsWith('/export/run.ts')?'./worker.ts':'./detect.worker.ts'
     return 'import LocalWorker from "'+worker+'?worker&inline";\n'+code.replace(/new Worker\(new URL\([^)]+\),\s*\{[^}]*\}\)/,'new LocalWorker()')
   }}],
-  build:{write:false,cssCodeSplit:false,modulePreload:false,rollupOptions:{input:'src/main.tsx',output:{inlineDynamicImports:true}}}
+  build:{assetsInlineLimit:100000,write:false,cssCodeSplit:false,modulePreload:false,rollupOptions:{input:'src/main.tsx',output:{inlineDynamicImports:true}}}
 })
 const asset=(path,type)=>'data:'+type+';base64,'+readFileSync('public/'+path).toString('base64')
 const js=output.find(x=>x.type==='chunk').code.replaceAll('/samples.png',asset('samples.png','image/png')).replace(/<\/script/gi,'<\\/script')

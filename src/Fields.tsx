@@ -1,4 +1,8 @@
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
+export const progressStyle = (value: number, min: number, max: number) =>
+  ({
+    "--fill": (max > min ? (100 * (value - min)) / (max - min) : 0) + "%",
+  }) as CSSProperties;
 export function Choice<T extends string>({
   options,
   value,
@@ -43,27 +47,9 @@ export function Field({
 }) {
   const [draft, edit] = useState<string | null>(null);
   return (
-    <label className={slider ? "slider" : "field"}>
-      {label}
-      {slider ? (
-        <>
-          <input
-            type="range"
-            min={min}
-            max={max}
-            step={step}
-            value={value}
-            style={{
-              backgroundSize: ((value - min) / (max - min)) * 100 + "% 100%",
-            }}
-            onChange={(e) => set(+e.target.value)}
-          />
-          <output>
-            {value}
-            {unit}
-          </output>
-        </>
-      ) : (
+    <div className={slider ? "slider" : "numeric"}>
+      <label className="field">
+        {label}
         <input
           type="number"
           min={min}
@@ -87,8 +73,18 @@ export function Field({
             if (e.key === "Enter") e.currentTarget.blur();
           }}
         />
+        {unit}
+      </label>
+      {slider && (
+        <input
+          type="range"
+          aria-label={label === "Zoom" ? "Magnification" : label + " slider"}
+          {...{ min, max, step, value }}
+          style={progressStyle(value, min, max)}
+          onChange={(e) => set(+e.target.value)}
+        />
       )}
-    </label>
+    </div>
   );
 }
 export function Toggle({

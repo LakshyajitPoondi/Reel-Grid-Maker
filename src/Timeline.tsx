@@ -4,7 +4,7 @@ import { cut } from "./engine/editorial";
 import { timing } from "./engine/timing";
 import { transport, playhead } from "./engine/playback";
 import { markers, modify, onset, type Marker } from "./engine/markers";
-import { Field, Toggle } from "./Fields";
+import { Field, Toggle, progressStyle } from "./Fields";
 
 export function seek(t: number) {
   const p = useProject.getState();
@@ -191,7 +191,16 @@ export function Timeline({
           max={24}
           step={0.5}
           value={zoom}
+          style={progressStyle(zoom, 1, 24)}
           onChange={(e) => Z(+e.target.value)}
+        />
+        <Field
+          label="Zoom (×)"
+          min={1}
+          max={24}
+          step={0.5}
+          value={zoom}
+          set={Z}
         />
         <button
           onClick={() => {

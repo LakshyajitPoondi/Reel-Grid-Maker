@@ -7,6 +7,19 @@ export const modes = [
   "Difference",
   "Auto",
 ] as const;
+export function revealMode(mode: (typeof modes)[number]) {
+  return {
+    mode,
+    bias:
+      mode === "Dark First"
+        ? 0
+        : mode === "Bright First"
+          ? 1
+          : mode === "Random"
+            ? 0.5
+            : 0.72,
+  };
+}
 export type Reveal = {
   mode: (typeof modes)[number];
   bias: number;

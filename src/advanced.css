@@ -28,7 +28,7 @@
   display: none;
 }
 .studio h1 {
-  font-size: 21px;
+  font-size: 23px;
 }
 .studio button,
 .studio select {
@@ -39,7 +39,7 @@
   border-radius: 7px;
 }
 .studio [aria-pressed="true"]:not(.transport button) {
-  background: #39393e;
+  background: #2c2c2c;
   color: white;
 }
 .studio .tools {
@@ -56,7 +56,6 @@
   background: #262629;
   border: 1px solid #505056;
   border-radius: 10px;
-  box-shadow: 0 6px 32px #0009;
 }
 .studio > p[role="alert"] {
   right: auto;
@@ -75,8 +74,8 @@
   min-width: 0;
 }
 .studio :is(aside, .inspector, .library, .timeline) {
-  background: #151517;
-  border: 1px solid #303033;
+  background: var(--card);
+  border: 1px solid var(--edge);
   overflow: auto;
   padding: 14px;
 }
@@ -144,7 +143,7 @@
 .studio .tabs {
   display: flex;
   gap: 2px;
-  background: #151517;
+  background: var(--card);
   position: sticky;
   top: 0;
   z-index: 2;
@@ -159,7 +158,7 @@
   font-size: 11px;
   background: none;
   border: 0;
-  color: #aaaab3;
+  color: var(--secondary);
 }
 .studio .inspector :is(.field, .toggle, .menu),
 .studio .timeline label {
@@ -170,30 +169,22 @@
 }
 .studio select {
   width: 60%;
-  appearance: auto;
+
   padding-left: 8px;
 }
 .studio input:not([type="range"], [type="checkbox"]) {
-  border: 1px solid #3e3e42;
+  border: 1px solid var(--edge);
   border-radius: 6px;
-  background: #202023;
+  background: var(--input);
   min-height: 30px;
   padding: 4px 6px;
   width: 84px;
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
-.studio .num input[type="range"] {
-  width: 100%;
-  height: 12px;
-}
-.studio input[type="checkbox"] {
-  width: 16px;
-  height: 16px;
-}
 .studio details {
-  border-block: 1px solid #303033;
-  padding: 11px 0;
+  border-block: 1px solid var(--edge);
+  padding: 0 0 12px;
 }
 .studio summary {
   cursor: pointer;
@@ -278,7 +269,7 @@
 .clips {
   position: relative;
   margin: 3px 0;
-  background: #202023;
+  background: var(--input);
 }
 .audioTrack,
 .audioTrack svg {
@@ -364,7 +355,6 @@
   pointer-events: none;
   width: 2px;
   background: #ff9777;
-  box-shadow: 0 0 3px black;
 }
 @media (max-width: 1100px) {
   .studio {
@@ -397,6 +387,7 @@
   }
   .studio h1 {
     font-size: 17px;
+    letter-spacing: -0.6px;
     gap: 5px;
   }
   .studio header button {
@@ -464,4 +455,21 @@
 }
 .cut-controls:disabled {
   opacity: 0.55;
+}
+
+.studio .play {
+  border-radius: 50%;
+}
+.studio .info button {
+  padding: 0;
+  border-radius: 50%;
+}
+@media (min-width: 1001px) {
+  .studio:not(:has(.wave)) {
+    grid-template-rows: 62px minmax(300px, 1fr) auto auto;
+  }
+}
+
+.studio .timeline .numeric input[type="number"] {
+  width: 62px;
 }

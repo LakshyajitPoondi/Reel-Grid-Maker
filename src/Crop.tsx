@@ -1,3 +1,4 @@
+import { Field } from "./Fields";
 import { useLayoutEffect, useRef, useState } from "react";
 import { formats, type Photo } from "./project";
 import { photoRect, paintPhoto } from "./engine/renderer";
@@ -80,17 +81,16 @@ export function Crop({
         onChange={(fit) => set({ ...draft, fit })}
       />
       {(["zoom", "x", "y"] as const).map((k, i) => (
-        <label key={k}>
-          {["Zoom", "Horizontal", "Vertical"][i]}
-          <input
-            type="range"
-            min={i ? 0 : 100}
-            max={i ? 100 : 400}
-            value={Math.round(draft[k] * 100)}
-            onChange={(e) => set({ ...draft, [k]: +e.target.value / 100 })}
-          />
-          {Math.round(draft[k] * 100)}%
-        </label>
+        <Field
+          key={k}
+          slider
+          label={["Zoom", "Horizontal", "Vertical"][i]}
+          min={i ? 0 : 100}
+          max={i ? 100 : 400}
+          unit="%"
+          value={Math.round(draft[k] * 100)}
+          set={(v) => set({ ...draft, [k]: v / 100 })}
+        />
       ))}
       <div className="row">
         <button
