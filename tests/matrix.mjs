@@ -18,6 +18,9 @@ try {
   const page = await browser.newPage();
   await page.goto(server.resolvedUrls.local[0]);
   await page.locator(".photos img").first().waitFor();
+  // Compare decoded MP4 frames with bare renders while preview chrome is visible.
+  await page.getByLabel("Insta UI", { exact: true }).check();
+  await page.locator(".social").waitFor();
   await page.locator("input[accept^=audio]").setInputFiles(wav(120));
   await page.getByText("pulse-120.wav").first().waitFor();
   await page.evaluate(async () => {

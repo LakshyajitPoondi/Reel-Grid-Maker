@@ -1,0 +1,528 @@
+#root {
+  max-width: 1344px;
+  padding: 0 clamp(18px, 3.5vw, 48px) 72px;
+}
+.quick header {
+  padding: clamp(64px, 6vw, 88px) 0 44px;
+  align-items: flex-start;
+}
+.quick h1 {
+  font-size: clamp(52px, 4.7vw, 64px);
+  letter-spacing: -0.06em;
+  line-height: 1.08;
+}
+.quick header p {
+  display: block;
+  max-width: 58ch;
+  font-size: 16px;
+  margin: 15px 0 12px;
+  text-wrap: balance;
+}
+.quick header small {
+  font-size: 13px;
+}
+.quick header button {
+  margin-top: 9px;
+  font-size: 15px;
+  min-height: 46px;
+}
+.quick .workspace {
+  gap: clamp(32px, 3vw, 40px);
+  grid-template-columns: minmax(0, 1fr) clamp(406px, 37vw, 484px);
+}
+.quick aside {
+  gap: 20px;
+}
+.quick aside > section,
+.quick .finish {
+  padding: 22px;
+}
+.quick h2 {
+  font-size: clamp(24px, 2vw, 29px);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+}
+.quick h3,
+.studio .inspector h3 {
+  font-size: 19px;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+}
+.quick p {
+  font-size: 15px;
+  line-height: 1.55;
+}
+.quick aside p {
+  margin: 6px 0 16px;
+}
+.quick :is(.field, .toggle, summary, h4, .pair label) {
+  font-size: 14px;
+}
+.quick h4 {
+  margin-top: 20px;
+}
+.quick .sound h3 button {
+  font-size: 13px;
+  padding: 0 12px;
+  min-height: 36px;
+}
+.quick .sound .numeric {
+  margin-top: 0;
+}
+.quick .formats {
+  gap: 8px;
+}
+.quick .formats button {
+  height: 52px;
+  font-size: 14px;
+}
+.quick .choices {
+  background: var(--input);
+}
+.quick .choices button {
+  min-height: 36px;
+}
+.quick .finish button {
+  white-space: normal;
+}
+:is(.quick, .studio)
+  :is(
+    select,
+    .choices,
+    .field input:not([type="checkbox"]),
+    button:not(.primary, .play, .hint, [aria-pressed="true"])
+  ) {
+  border-color: #303030;
+}
+.quick .library {
+  margin-top: 56px;
+  padding: 0;
+  border: 0;
+}
+.quick .photos {
+  margin: 20px 0 14px;
+  padding: 16px;
+  border: 1px dashed #363636;
+  border-radius: 14px;
+}
+.quick .library p {
+  max-width: 80ch;
+}
+.guide {
+  margin-top: 64px;
+  padding-top: 48px;
+  border-top: 1px solid var(--edge);
+}
+.guide > div {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 28px;
+  margin-top: 28px;
+}
+.guide article {
+  border-top: 1px solid #353535;
+  padding-top: 18px;
+}
+.guide h3 {
+  font-size: 17px;
+  letter-spacing: -0.02em;
+}
+.guide strong {
+  font-weight: 500;
+  color: #eee;
+}
+.withHelp,
+.viewerBar {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.viewerBar {
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.viewerBar .choices {
+  flex: 1;
+  max-width: 270px;
+}
+.viewerBar .choices button {
+  padding: 0 8px;
+  gap: 6px;
+  flex: auto;
+}
+.viewerBar .toggle {
+  gap: 9px;
+  font-size: 13px;
+}
+.viewerBar svg {
+  width: 15px;
+}
+.quick .workspace main:not(.large) {
+  height: auto;
+  border: 0;
+  overflow: visible;
+  border-radius: 0;
+}
+main {
+  container-type: inline-size;
+  --limit: clamp(320px, calc(100dvh - 186px), 830px);
+}
+.stage {
+  margin: 16px 0 0;
+  flex: none;
+  width: 100%;
+  min-height: 0;
+}
+.screen {
+  position: relative;
+  display: grid;
+  place-items: center;
+  container-type: size;
+  width: 100%;
+  height: 100%;
+  background: #000;
+}
+.stage canvas {
+  width: min(100cqw, calc(100cqh * var(--ratio)));
+  border-radius: 0;
+}
+.quick main:not(.large)[data-view="Standard"] .stage {
+  width: min(100%, calc(var(--limit) * var(--ratio)));
+  aspect-ratio: var(--ratio);
+  align-self: center;
+  outline: 1px solid var(--edge);
+  overflow: hidden;
+  border-radius: 8px;
+}
+main[data-view="Phone"] {
+  --phone-ratio: calc(9 / 19.5);
+}
+.quick main:not(.large)[data-view="Phone"] .stage {
+  height: min(var(--limit), calc(100cqw / var(--phone-ratio)));
+}
+main[data-view="Phone"] .stage {
+  container-type: size;
+  padding: 7px;
+}
+main[data-view="Phone"] .screen {
+  width: min(100cqw, calc(100cqh * var(--phone-ratio)));
+  height: auto;
+  aspect-ratio: var(--phone-ratio);
+  border-radius: 12% / 5.54%;
+  box-shadow:
+    0 0 0 4px #121212,
+    0 0 0 6px #555;
+  overflow: hidden;
+}
+main[data-view="Phone"] canvas {
+  border-radius: 0;
+}
+.studio main,
+main.large {
+  padding: 12px;
+}
+.studio .stage,
+main.large .stage {
+  flex: 1;
+  container-type: size;
+  margin: 8px 0;
+}
+main.large {
+  padding: 16px;
+  z-index: 20;
+}
+body:has(main.large) {
+  overflow: hidden;
+}
+main footer {
+  width: 100%;
+  padding: 8px 0 0;
+  align-self: center;
+}
+.quick main:not(.large) footer {
+  max-width: max(430px, calc(var(--limit) * var(--ratio)));
+}
+.transport small {
+  padding-left: 12px;
+  border-left: 1px solid var(--edge);
+}
+.transport button:last-child {
+  margin-left: 6px;
+}
+.social {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  font-size: 4cqw;
+  text-shadow: 0 1px 4px #000;
+  color: white;
+}
+.social svg {
+  width: 7cqw;
+  height: 7cqw;
+  filter: drop-shadow(0 1px 2px #0009);
+}
+.social > strong {
+  position: absolute;
+  top: 5%;
+  left: 6%;
+  font-size: 5cqw;
+}
+.rail,
+.caption,
+.dock {
+  display: flex;
+  position: absolute;
+}
+.rail {
+  right: 5%;
+  bottom: 16%;
+  flex-direction: column;
+  gap: 7cqw;
+}
+.caption {
+  bottom: 12%;
+  left: 5%;
+  flex-direction: column;
+  gap: 2cqw;
+}
+.caption :is(b, span) {
+  display: flex;
+  align-items: center;
+  gap: 2cqw;
+}
+.caption b svg {
+  width: 10cqw;
+  height: 10cqw;
+}
+.caption span svg {
+  width: 4cqw;
+  height: 4cqw;
+}
+.dock {
+  bottom: 0;
+  width: 100%;
+  height: 9%;
+  justify-content: space-evenly;
+  align-items: center;
+  background: #000c;
+}
+.dock svg {
+  width: 6cqw;
+}
+:is(.quick, .studio, dialog) button.hint {
+  background: none;
+  border: 0;
+  color: var(--secondary);
+  padding: 0;
+  width: 22px;
+  min-height: 26px;
+  flex: none;
+}
+button.hint svg {
+  width: 15px;
+  height: 15px;
+}
+button.hint:hover {
+  color: white;
+}
+.random > button:first-child {
+  flex: 1;
+}
+.pair .withHelp {
+  margin-bottom: 6px;
+}
+.pair .withHelp label {
+  margin: 0;
+}
+#studio-description {
+  position: fixed;
+  z-index: 100;
+  width: min(265px, 94vw);
+  padding: 10px 12px;
+  background: #181818;
+  color: white;
+  border: 1px solid #404040;
+  border-radius: 9px;
+  font:
+    400 13px/1.5 Geist,
+    sans-serif;
+  pointer-events: none;
+  animation: appear 0.15s ease-out;
+}
+@supports (appearance: base-select) {
+  option[data-note] {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 3px;
+    width: min(288px, 86vw);
+    white-space: normal;
+  }
+  option[data-note]::checkmark {
+    grid-area: 1/2;
+  }
+  option[data-note]::after {
+    content: attr(data-note);
+    grid-column: 1/-1;
+    font-size: 12px;
+    color: #bbb;
+    font-weight: 400;
+    line-height: 1.4;
+  }
+}
+@container (max-width:530px) {
+  .viewerBar .choices button svg {
+    display: none;
+  }
+  .viewerBar .choices button {
+    padding: 0 5px;
+    font-size: 12px;
+  }
+  .transport {
+    gap: 2px;
+  }
+  .transport small {
+    font-size: 11px;
+    padding-left: 6px;
+  }
+}
+.viewerBar > small {
+  display: none;
+}
+@container (max-width:360px) {
+  .viewerBar .choices {
+    flex-basis: 100%;
+    max-width: none;
+  }
+  .viewerBar {
+    gap: 4px;
+  }
+  .transport {
+    flex-wrap: wrap;
+  }
+  .viewerBar > small {
+    display: block;
+  }
+  .transport small {
+    display: none;
+  }
+  .transport button:last-child {
+    margin: 0;
+  }
+  .transport output {
+    font-size: 11px;
+  }
+}
+
+@media (pointer: coarse) {
+  :is(.quick, .studio, dialog) button.hint {
+    min-height: 32px;
+    width: 26px;
+  }
+}
+@media (max-width: 360px) {
+  .quick .library .row button svg:not(.hint svg) {
+    display: none;
+  }
+}
+@media (max-width: 1050px) {
+  .guide > div {
+    grid-template-columns: 1fr 1fr;
+  }
+  .quick aside > section,
+  .quick .finish {
+    padding: 18px;
+  }
+  .quick .workspace {
+    gap: 24px;
+    grid-template-columns: minmax(0, 1fr) 385px;
+  }
+}
+@media (max-width: 800px) {
+  .quick header {
+    padding: 36px 0 28px;
+    gap: 10px;
+  }
+  .quick header > div {
+    width: 100%;
+  }
+  .quick h1 {
+    font-size: clamp(36px, 9vw, 44px);
+  }
+  .quick header p {
+    font-size: 15px;
+    text-wrap: initial;
+  }
+  .quick .library {
+    margin-top: 44px;
+  }
+  .quick .workspace {
+    gap: 32px;
+  }
+  .quick .finish {
+    grid-template-columns: 1fr;
+  }
+  .quick .library .withHelp > button:first-child {
+    flex: 1;
+  }
+}
+@media (max-width: 560px) {
+  .guide > div {
+    grid-template-columns: 1fr;
+  }
+  .guide {
+    margin-top: 40px;
+    padding-top: 32px;
+  }
+  .quick .pair {
+    grid-template-columns: 1fr;
+  }
+  .quick .dimensions .field {
+    display: grid;
+    justify-content: stretch;
+    gap: 5px;
+  }
+  .quick .dimensions input {
+    width: 100%;
+  }
+  .quick .formats {
+    gap: 5px;
+  }
+  .quick .formats button {
+    font-size: 12px;
+    flex-direction: column;
+    gap: 4px;
+    height: 58px;
+  }
+  .quick .choices button {
+    font-size: 12px;
+  }
+  .quick .sound h3 {
+    flex-wrap: wrap;
+  }
+  .quick .transport button:not(.play) {
+    width: 32px;
+  }
+}
+@media (max-width: 370px) {
+  #root {
+    padding-inline: 12px;
+  }
+  .quick aside > section,
+  .quick .finish {
+    padding: 14px;
+  }
+  .quick .sound h3 {
+    font-size: 17px;
+  }
+  .quick .sound h3 button {
+    padding: 0 7px;
+  }
+  .quick .row button {
+    padding: 0 5px;
+  }
+  .quick .choices button {
+    font-size: 11px;
+  }
+}

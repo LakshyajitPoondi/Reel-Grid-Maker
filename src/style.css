@@ -34,7 +34,6 @@ header,
 h1,
 h2,
 h3,
-.info,
 .transport,
 .actions,
 small,
@@ -76,33 +75,14 @@ header {
 }
 header > div,
 h2,
-.info span:first-child,
 dialog .row button:first-child {
   margin-right: auto;
 }
 h1 {
   gap: 12px;
 }
-.brand {
-  display: grid;
-  grid-template-columns: repeat(3, 7px);
-  gap: 2px;
-}
-.brand i {
-  height: 7px;
-  background: white;
-  border-radius: 1.5px;
-}
-.brand i:nth-child(3) {
-  opacity: 0.25;
-}
-.brand i:nth-child(2),
-.brand i:nth-child(6) {
-  opacity: 0.65;
-}
 p,
-small,
-.info span + span {
+small {
   color: var(--secondary);
   font-size: 13px;
   line-height: 1.5;
@@ -159,15 +139,15 @@ main {
   z-index: 4;
   border-radius: 0;
 }
-.info,
+
 footer {
   padding: 8px 20px;
 }
-.info,
+
 .stage {
   background: var(--card);
 }
-.info button,
+
 .transport button:not(.play),
 .actions button {
   background: transparent;
@@ -176,7 +156,6 @@ footer {
   padding: 0;
 }
 .stage {
-  container-type: size;
   flex: 1;
   display: grid;
   place-items: center;
@@ -399,9 +378,7 @@ dialog button {
     display: flex;
     flex-direction: column;
   }
-  main:not(.large) {
-    height: min(clamp(410px, 68dvh, 720px), calc(var(--frame) + 160px));
-  }
+
   header {
     flex-wrap: wrap;
     gap: 10px;
@@ -452,8 +429,7 @@ dialog button {
   header button.primary {
     padding: 0 10px;
   }
-  footer,
-  .info {
+  footer {
     padding-inline: 10px;
   }
   .choices button {
@@ -499,7 +475,7 @@ dialog button {
 .soundrow button {
   flex-shrink: 0;
 }
-.soundrow span {
+.soundrow > span {
   margin-right: auto;
 }
 .sound button {
@@ -558,12 +534,12 @@ dialog button {
 :root {
   color-scheme: dark;
   --page: #000;
-  --card: #0a0a0a;
-  --input: #141414;
+  --card: #000;
+  --input: #121212;
   --hover: #1c1c1c;
-  --edge: #242424;
+  --edge: #262626;
   --text: #fff;
-  --secondary: #a1a1aa;
+  --secondary: #a3a3a3;
   --muted: #737373;
   font:
     400 14px/1.45 Geist,
@@ -579,8 +555,7 @@ h1 {
   letter-spacing: -1.4px;
 }
 h2,
-h3,
-.info span:first-child {
+h3 {
   font-weight: 600;
   font-size: 17px;
   letter-spacing: -0.45px;
@@ -593,8 +568,7 @@ header {
   padding: 24px 0;
 }
 small,
-p,
-.info span + span {
+p {
   color: var(--secondary);
 }
 small {
@@ -1023,19 +997,10 @@ dialog .slider input[type="number"] {
   flex: none;
   margin-left: auto;
 }
-.info,
+
 .stage,
 footer {
   background: var(--card);
-}
-.info {
-  padding: 10px 18px;
-}
-.info button {
-  border: 1px solid var(--edge);
-  border-radius: 50%;
-  min-height: 34px;
-  width: 34px;
 }
 .stage {
   margin-inline: 16px;
@@ -1047,8 +1012,7 @@ footer {
   gap: 9px;
 }
 .transport button:not(.play):hover,
-.actions button:hover:enabled,
-.info button:hover {
+.actions button:hover:enabled {
   background: var(--hover);
 }
 output {
@@ -1104,7 +1068,6 @@ output {
   .quick .workspace main:not(.large) {
     position: sticky;
     top: 14px;
-    height: clamp(490px, calc(100dvh - 136px), 940px);
   }
 }
 @media (max-width: 1000px) {
@@ -1155,7 +1118,7 @@ output {
   .formats button {
     height: 48px;
   }
-  .info,
+
   footer {
     padding-inline: 14px;
   }
@@ -1219,13 +1182,5 @@ output {
   }
   .quick .library h2 {
     grid-column: 1/-1;
-  }
-}
-@media (min-width: 801px) {
-  .quick .workspace main:not(.large) {
-    height: min(
-      clamp(490px, calc(100dvh - 136px), 940px),
-      calc(var(--frame) * 0.63 + 145px)
-    );
   }
 }

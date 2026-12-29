@@ -1,3 +1,18 @@
+import { Help } from "./Help";
+import {
+  Heart,
+  MessageCircle,
+  Send,
+  Bookmark,
+  CircleUserRound,
+  Music2,
+  House,
+  Search,
+  SquarePlus,
+  Clapperboard,
+  Smartphone,
+  RectangleHorizontal,
+} from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import {
   Pause,
@@ -18,7 +33,41 @@ function stamp(seconds: number) {
     (seconds % 60).toFixed(2).padStart(5, "0")
   );
 }
+const views = ["Standard", "Phone"] as const;
+function Social() {
+  return (
+    <div className="social" aria-hidden="true">
+      <strong>Reels</strong>
+      <div className="rail">
+        <Heart />
+        <MessageCircle />
+        <Send />
+        <Bookmark />
+      </div>
+      <div className="caption">
+        <b>
+          <CircleUserRound />
+          lxy_visuals
+        </b>
+        Moments in motion
+        <span>
+          <Music2 />
+          Original audio
+        </span>
+      </div>
+      <div className="dock">
+        <House />
+        <Search />
+        <SquarePlus />
+        <Clapperboard />
+        <CircleUserRound />
+      </div>
+    </div>
+  );
+}
 export function Preview({ add, busy }: { add: () => void; busy: boolean }) {
+  const [view, setView] = useState<(typeof views)[number]>("Standard");
+  const [social, toggleSocial] = useState(false);
   const canvas = useRef<HTMLCanvasElement>(null),
     bar = useRef<HTMLInputElement>(null),
     time = useRef<HTMLOutputElement>(null);
@@ -65,25 +114,55 @@ export function Preview({ add, busy }: { add: () => void; busy: boolean }) {
   }, []);
   return (
     <main
-      style={{ "--frame": (100 * h) / w + "vw" } as React.CSSProperties}
+      style={{ "--ratio": w / h } as React.CSSProperties}
+      data-view={view}
       className={large ? "large" : ""}
     >
-      <div className="info">
-        <span>Preview</span>
-        <span>{photos.length} photos</span>
-        <button
-          title={large ? "Exit expanded view" : "Expand preview"}
-          onClick={() => expand(!large)}
-        >
-          {large ? <Minimize /> : <Maximize />}
-        </button>
+      <div className="viewerBar">
+        <div className="choices" role="group" aria-label="Viewer mode">
+          {views.map((name) => {
+            const Icon = name === "Phone" ? Smartphone : RectangleHorizontal;
+            return (
+              <button
+                key={name}
+                data-help={name}
+                aria-pressed={view === name}
+                onClick={() => {
+                  setView(name);
+                  if (name !== "Phone") toggleSocial(false);
+                }}
+              >
+                <Icon aria-hidden />
+                {name}
+              </button>
+            );
+          })}
+        </div>
+        <div className="withHelp">
+          <label className="toggle" data-help="Insta UI">
+            Insta UI
+            <input
+              type="checkbox"
+              checked={social}
+              onChange={() => {
+                setView("Phone");
+                toggleSocial(!social);
+              }}
+            />
+          </label>
+          <Help name="Insta UI" />
+        </div>
+        <small>{photos.length} photos</small>
       </div>
       <div className="stage">
-        <canvas
-          aria-label="Reel preview"
-          ref={canvas}
-          style={{ width: "min(100cqw, " + (100 * w) / h + "cqh)" }}
-        />
+        <div className="screen">
+          <canvas
+            aria-label="Reel preview"
+            ref={canvas}
+            style={{ aspectRatio: w / h }}
+          />
+          {social && <Social />}
+        </div>
         {!photos.length && (
           <button className="empty" onClick={add} disabled={busy}>
             {busy
@@ -122,6 +201,14 @@ export function Preview({ add, busy }: { add: () => void; busy: boolean }) {
             <Repeat />
           </button>
           <output ref={time} />
+          <small>{photos.length} photos</small>
+          <button
+            title={large ? "Exit expanded view" : "Expand preview"}
+            aria-label={large ? "Exit fullscreen" : "Fullscreen"}
+            onClick={() => expand(!large)}
+          >
+            {large ? <Minimize /> : <Maximize />}
+          </button>
         </div>
       </footer>
     </main>

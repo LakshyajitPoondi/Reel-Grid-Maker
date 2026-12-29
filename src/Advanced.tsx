@@ -1,3 +1,4 @@
+import { Help, describe } from "./Help";
 import { lazy, Suspense } from "react";
 const Export = lazy(() => import("./Export"));
 import { useState, useEffect, useRef } from "react";
@@ -42,20 +43,23 @@ function menu<T extends string>(
   change: (v: T) => void,
 ) {
   return (
-    <label className="menu">
-      {label}
+    <div className="menu">
+      <span className="withHelp">
+        {label}
+        <Help name={label} />
+      </span>
       <select
         aria-label={label}
         value={value}
         onChange={(e) => change(e.target.value as T)}
       >
         {options.map((o) => (
-          <option key={o} value={o}>
+          <option data-note={describe(o)} key={o} value={o}>
             {o.replace(" ?", " diagonal")}
           </option>
         ))}
       </select>
-    </label>
+    </div>
   );
 }
 function number(

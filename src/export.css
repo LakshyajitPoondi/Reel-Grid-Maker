@@ -12,7 +12,7 @@
 .export h2 span,
 .export p,
 .export small {
-  color: var(--muted);
+  color: var(--secondary);
   font-size: 13px;
   font-weight: 400;
   line-height: 1.5;
@@ -34,6 +34,12 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 14px;
+}
+.export .qualityField {
+  display: grid;
+  min-width: 0;
+  align-content: end;
+  gap: 2px;
 }
 .export label {
   display: grid;

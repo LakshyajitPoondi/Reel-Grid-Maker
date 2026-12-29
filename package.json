@@ -6,7 +6,7 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "test:export": "node node_modules/typescript/bin/tsc && node node_modules/vite/bin/vite.js build && node tests/export.mjs && node tests/production.mjs && node tests/matrix.mjs",
-    "test:browser": "node tests/controls.mjs && node tests/browser.mjs && node tests/browser.mjs --advanced && node tests/editorial.mjs",
+    "test:browser": "node tests/controls.mjs && node tests/viewers.mjs && node tests/browser.mjs && node tests/browser.mjs --advanced && node tests/editorial.mjs",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",

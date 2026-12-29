@@ -1,4 +1,5 @@
-import { useState, type CSSProperties } from "react";
+import { Help } from "./Help";
+import { useId, useState, type CSSProperties } from "react";
 export const progressStyle = (value: number, min: number, max: number) =>
   ({
     "--fill": (max > min ? (100 * (value - min)) / (max - min) : 0) + "%",
@@ -45,12 +46,17 @@ export function Field({
   slider?: boolean;
   unit?: string;
 }) {
+  const id = useId();
   const [draft, edit] = useState<string | null>(null);
   return (
     <div className={slider ? "slider" : "numeric"}>
-      <label className="field">
-        {label}
+      <div className="field" data-help={label}>
+        <span className="withHelp">
+          <label htmlFor={id}>{label}</label>
+          <Help name={label} />
+        </span>
         <input
+          id={id}
           type="number"
           min={min}
           max={max}
@@ -74,7 +80,7 @@ export function Field({
           }}
         />
         {unit}
-      </label>
+      </div>
       {slider && (
         <input
           type="range"
@@ -96,10 +102,19 @@ export function Toggle({
   value: boolean;
   set: (v: boolean) => void;
 }) {
+  const id = useId();
   return (
-    <label className="toggle">
-      {label}
-      <input type="checkbox" checked={value} onChange={() => set(!value)} />
-    </label>
+    <div className="toggle" data-help={label}>
+      <span className="withHelp">
+        <label htmlFor={id}>{label}</label>
+        <Help name={label} />
+      </span>
+      <input
+        id={id}
+        type="checkbox"
+        checked={value}
+        onChange={() => set(!value)}
+      />
+    </div>
   );
 }

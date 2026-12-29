@@ -1,3 +1,4 @@
+import { Help, describe } from "./Help";
 import { lazy, Suspense, useState } from "react";
 const Export = lazy(() => import("./Export"));
 import {
@@ -87,6 +88,7 @@ export function Controls({
   }
   return (
     <aside>
+      <Soundtrack />
       {!advanced && (
         <>
           <section>
@@ -132,6 +134,10 @@ export function Controls({
               </span>
               <small>{count} / 192 tiles</small>
             </h3>
+            <p>
+              Smaller grids create bold, recognizable transitions. Larger grids
+              produce finer and more intricate motion.
+            </p>
             <div className="dimensions">
               <Field
                 label="Rows"
@@ -152,7 +158,10 @@ export function Controls({
               <p>Changing dimensions clears the saved reveal.</p>
             )}
             <h4>
-              Grid density{" "}
+              <span className="withHelp">
+                Grid density
+                <Help name="Grid density" />
+              </span>
               {!selected && <small>{automatic ? "Auto-fit" : "Custom"}</small>}
             </h4>
             <Choice
@@ -235,12 +244,15 @@ export function Controls({
             <h3>
               <span>
                 <WandSparkles />
-                Creative
+                Animation and appearance
               </span>
             </h3>
             <div className="pair">
               <div>
-                <label htmlFor="creative">Creative preset</label>
+                <div className="withHelp">
+                  <label htmlFor="creative">Creative preset</label>
+                  <Help name="Creative preset" />
+                </div>
                 <select
                   id="creative"
                   value={p.engine?.style ?? "Classic"}
@@ -275,14 +287,21 @@ export function Controls({
                   }
                 >
                   {keys(styles).map((s) => (
-                    <option key={s}>{s}</option>
+                    <option data-note={describe(s)} key={s}>
+                      {s}
+                    </option>
                   ))}
-                  <option value="Classic">Classic patterns</option>
+                  <option data-note={describe("Classic")} value="Classic">
+                    Classic patterns
+                  </option>
                 </select>
               </div>
               {p.engine ? (
                 <div>
-                  <label htmlFor="reveal">Animation pattern</label>
+                  <div className="withHelp">
+                    <label htmlFor="reveal">Animation pattern</label>
+                    <Help name="Animation pattern" />
+                  </div>
                   <select
                     id="reveal"
                     value={p.engine.global.mode}
@@ -297,13 +316,18 @@ export function Controls({
                     }
                   >
                     {modes.map((m) => (
-                      <option key={m}>{m}</option>
+                      <option data-note={describe(m)} key={m}>
+                        {m}
+                      </option>
                     ))}
                   </select>
                 </div>
               ) : (
                 <div>
-                  <label htmlFor="motion">Transition pattern</label>
+                  <div className="withHelp">
+                    <label htmlFor="motion">Transition pattern</label>
+                    <Help name="Transition pattern" />
+                  </div>
                   <select
                     id="motion"
                     value={customMotion ? "custom" : pattern}
@@ -326,7 +350,11 @@ export function Controls({
                       </option>
                     )}
                     {keys(motions).map((k) => (
-                      <option key={k} value={motions[k]}>
+                      <option
+                        data-note={describe(k)}
+                        key={k}
+                        value={motions[k]}
+                      >
                         {k}
                       </option>
                     ))}
@@ -334,25 +362,37 @@ export function Controls({
                 </div>
               )}
             </div>
-            <button
-              className="random"
-              onClick={() =>
-                update(
-                  p.engine
-                    ? revise(p, -1, "regenerate")
-                    : {
-                        pattern: "Seeded random",
-                        seed: (p.seed + 1) % 1000000,
-                      },
-                )
-              }
-            >
-              <Shuffle />
-              Randomize transitions
-            </button>
+            <div className="withHelp random">
+              <button
+                data-help="Randomize transitions"
+                onClick={() =>
+                  update(
+                    p.engine
+                      ? revise(p, -1, "regenerate")
+                      : {
+                          pattern: "Seeded random",
+                          seed: (p.seed + 1) % 1000000,
+                        },
+                  )
+                }
+              >
+                <Shuffle />
+                Randomize transitions
+              </button>
+              <Help name="Randomize transitions" />
+            </div>
             {p.engine && (
               <>
-                <h4>Photo duration</h4>
+                <h4>
+                  <span className="withHelp">
+                    Photo duration
+                    <Help name="Photo duration" />
+                  </span>
+                </h4>
+                <p>
+                  Controls how many beats it takes to transition between
+                  photographs.
+                </p>
                 <Choice
                   options={["1 beat", "2 beats", "4 beats", "Custom"]}
                   value={
@@ -391,7 +431,11 @@ export function Controls({
             {!p.engine && (
               <>
                 <h4>
-                  Photo duration · Speed {customSpeed && <small>Custom</small>}
+                  <span className="withHelp">
+                    Photo duration · Speed
+                    <Help name="Photo duration" />
+                  </span>{" "}
+                  {customSpeed && <small>Custom</small>}
                   {timing.mode === "BPM" && (
                     <small>
                       {timing.byTiles
@@ -453,7 +497,17 @@ export function Controls({
                 />
               </details>
             )}
-            <h4>Film grain {customGrain && <small>Custom</small>}</h4>
+            <h4>
+              <span className="withHelp">
+                Film grain
+                <Help name="Film grain" />
+              </span>
+              {customGrain && <small>Custom</small>}
+            </h4>
+            <p>
+              Adds an analogue-style texture without changing the original
+              colours of your photographs.
+            </p>
             <Choice
               options={keys(levels)}
               value={
@@ -473,7 +527,7 @@ export function Controls({
           </section>
         </>
       )}
-      <Soundtrack />
+
       {!advanced && (
         <div className="finish">
           <h3>Export &amp; editing</h3>

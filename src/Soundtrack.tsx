@@ -139,6 +139,11 @@ export function Soundtrack() {
           )}
         </button>
       </h3>
+      <p>
+        Add a soundtrack to synchronize your photo transitions to its rhythm.
+        You can also enter the BPM manually if automatic detection needs
+        correction.
+      </p>
       {error && <p role="alert">{error}</p>}
       {!a ? (
         <>

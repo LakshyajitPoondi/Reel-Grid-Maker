@@ -1,3 +1,4 @@
+import { Help } from "./Help";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { createPortal } from "react-dom";
 import { useProject, update } from "./store";
@@ -337,9 +338,13 @@ export default function Export({
                 ))}
               </select>
             </label>
-            <label>
-              Quality
+            <div className="qualityField">
+              <span className="withHelp">
+                <label htmlFor="export-quality">Quality</label>
+                <Help name="Quality" />
+              </span>
               <select
+                id="export-quality"
                 value={quality}
                 disabled={!!mbps}
                 onChange={(e) => setQuality(e.target.value as typeof quality)}
@@ -348,7 +353,7 @@ export default function Export({
                   <option key={k}>{k}</option>
                 ))}
               </select>
-            </label>
+            </div>
             {advanced && (
               <>
                 <label>

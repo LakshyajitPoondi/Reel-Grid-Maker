@@ -1,3 +1,5 @@
+import { Help, TooltipLayer } from "./Help";
+import { Guide } from "./Guide";
 import { lazy, Suspense } from "react";
 const Advanced = lazy(() => import("./Advanced"));
 import { useEffect, useRef, useState } from "react";
@@ -27,6 +29,7 @@ import { Controls } from "./Controls";
 import { Preview } from "./Preview";
 import { Crop } from "./Crop";
 import "./style.css";
+import "./studio.css";
 
 import { creative } from "./engine/editorial";
 useProject.setState(creative(useProject.getState(), "Analog Editorial"));
@@ -145,24 +148,22 @@ function App() {
     >
       <header>
         <div>
-          <h1>
-            <span className="brand">
-              {Array.from({ length: 9 }, (_, i) => (
-                <i key={i} />
-              ))}
-            </span>
-            Grid Studio
-          </h1>
-          <p>Build a beat-synced reel from your photos.</p>
+          <h1>Grid Studio</h1>
+          {!advanced && (
+            <>
+              <p>
+                Turn your photos into beat-synchronized grid transitions.
+                Create, customize and export your reel directly from your
+                browser.
+              </p>
+              <small>
+                <LockKeyhole />
+                Your photos and audio stay on this device.
+              </small>
+            </>
+          )}
         </div>
-        {advanced ? (
-          <button onClick={() => mode(false)}>Quick mode</button>
-        ) : (
-          <small>
-            <LockKeyhole />
-            Processed on this device
-          </small>
-        )}
+        {advanced && <button onClick={() => mode(false)}>Quick mode</button>}
         <button
           className="primary"
           disabled={busy || photos.length === 20}
@@ -213,28 +214,32 @@ function App() {
             <Undo2 />
             Undo
           </button>
-          <button
-            disabled={busy || photos.length < 2}
-            onClick={() => {
-              const p = useProject.getState();
-              const items = photos.map((photo) => {
-                const a = analyzePhoto(p, photo);
-                const color = [0, 1, 2].map(
-                  (k) =>
-                    a.colors.reduce((sum, v) => sum + v[k], 0) /
-                    a.colors.length,
-                );
-                return {
-                  photo,
-                  features: [...photo.features, ...color, a.spread],
-                };
-              });
-              change(colourSort(items).map((x) => x.photo));
-            }}
-          >
-            <Palette />
-            Auto Arrange
-          </button>
+          <div className="withHelp">
+            <button
+              data-help="Auto Arrange"
+              disabled={busy || photos.length < 2}
+              onClick={() => {
+                const p = useProject.getState();
+                const items = photos.map((photo) => {
+                  const a = analyzePhoto(p, photo);
+                  const color = [0, 1, 2].map(
+                    (k) =>
+                      a.colors.reduce((sum, v) => sum + v[k], 0) /
+                      a.colors.length,
+                  );
+                  return {
+                    photo,
+                    features: [...photo.features, ...color, a.spread],
+                  };
+                });
+                change(colourSort(items).map((x) => x.photo));
+              }}
+            >
+              <Palette />
+              Auto Arrange
+            </button>
+            <Help name="Auto Arrange" />
+          </div>
           <button
             disabled={busy || photos.length < 2}
             onClick={() => change(shuffle(photos))}
@@ -247,16 +252,7 @@ function App() {
             Remove all
           </button>
         </div>
-        <p role="status">
-          {demo
-            ? "Sample reel · Add 5–20 photos to replace these examples. "
-            : photos.length === 0
-              ? "Choose 5–20 photos. "
-              : photos.length === 20
-                ? "20-photo limit reached. "
-                : ""}
-          Drag to reorder or select a photo to crop.
-        </p>
+
         <div className="photos">
           {photos.map((p, i) => (
             <div
@@ -368,7 +364,19 @@ function App() {
             </button>
           )}
         </div>
+        <p role="status">
+          {demo
+            ? "Adding photos replaces the sample reel. "
+            : photos.length === 20
+              ? "20-photo limit reached. "
+              : ""}
+          Add 5–20 photos. Drag to rearrange them, or use Auto Arrange to place
+          visually similar photographs next to one another. Select a photo to
+          adjust its framing.
+        </p>
       </section>
+      {!advanced && <Guide />}
+      <TooltipLayer />
       {advanced && (
         <Suspense fallback={<p>Loading editor…</p>}>
           <Advanced panel={panel} show={show} crop={edit} busy={busy} />
