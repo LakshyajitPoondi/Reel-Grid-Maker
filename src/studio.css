@@ -166,7 +166,8 @@
 }
 main {
   container-type: inline-size;
-  --limit: clamp(320px, calc(100dvh - 186px), 830px);
+  /* Keep both previews steady while mobile browser bars slide in and out. */
+  --limit: clamp(320px, calc(100svh - 186px), 830px);
 }
 .stage {
   margin: 16px 0 0;

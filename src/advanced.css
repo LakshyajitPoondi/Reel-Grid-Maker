@@ -7,7 +7,7 @@
   grid-template-columns: 296px minmax(0, 1fr) 340px;
   grid-template-rows: 62px minmax(208px, 1fr) minmax(150px, 0.76fr) auto;
   gap: 10px;
-  height: 100dvh;
+  height: 100svh;
   min-height: 735px;
   padding-bottom: 10px;
   scrollbar-color: #46464a transparent;
@@ -407,7 +407,7 @@
   .studio main:not(.large),
   .studio .workspace:has(.wave) main:not(.large) {
     order: 1;
-    height: clamp(300px, 46dvh, 520px);
+    height: clamp(300px, 46svh, 520px);
   }
   .studio .panels {
     display: block;
