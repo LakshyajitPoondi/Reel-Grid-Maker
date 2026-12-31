@@ -1,4 +1,26 @@
 import { useProject } from "../store.ts";
+const extensions = [
+  ".mp3",
+  ".wav",
+  ".wave",
+  ".m4a",
+  ".aac",
+  ".flac",
+  ".ogg",
+  ".oga",
+  ".opus",
+  ".weba",
+  ".aif",
+  ".aiff",
+  ".caf",
+  ".m4b",
+  ".mp2",
+  ".wma",
+];
+export const audioAccept = ["audio/*", "audio/mpeg", ...extensions].join(",");
+export const isAudio = (file: File) =>
+  file.type.startsWith("audio/") ||
+  extensions.some((ext) => file.name.toLowerCase().endsWith(ext));
 export const reliable = 0.58;
 export type Detection = { bpm: number; markers: number[]; confidence: number };
 export type Track = {
@@ -29,6 +51,7 @@ export function release(old?: Sound) {
   }
 }
 export async function decodeSound(file: File): Promise<Sound> {
+  if (!file.size) throw Error("Cannot decode an empty audio file.");
   const ctx = new AudioContext();
   try {
     const buffer = await ctx.decodeAudioData(await file.arrayBuffer());
@@ -38,7 +61,11 @@ export async function decodeSound(file: File): Promise<Sound> {
     return { ctx, gain, buffer };
   } catch {
     void ctx.close();
-    throw Error("Cannot decode audio. Try a browser-supported WAV or MP3.");
+    throw Error(
+      "Cannot decode " +
+        file.name +
+        ". Check that it plays locally or try a WAV or MP3 copy.",
+    );
   }
 }
 export async function importTrack(file: File) {

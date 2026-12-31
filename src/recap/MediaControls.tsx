@@ -1,6 +1,7 @@
+import { create } from "zustand";
 import { useState, useRef } from "react";
 import { Field, Toggle } from "../Fields";
-import { decodeSound, release, type Track } from "../engine/audio";
+import { audioAccept, decodeSound, release, type Track } from "../engine/audio";
 import { analyzeBuffer } from "../engine/worker";
 import { poster, type Memory, type Clip } from "./media";
 import { useRecap } from "./player";
@@ -14,6 +15,51 @@ function clear() {
   set({ sound: undefined, audio: undefined });
   release(old);
 }
+const useStatus = create(() => "");
+function patch(change: Partial<Track>) {
+  set((s) => ({ audio: s.audio && { ...s.audio, ...change } }));
+}
+export async function loadSoundtrack(file: File) {
+  const id = ++token;
+  const report = (status: string) => {
+    if (id === token) useStatus.setState(status);
+  };
+  report("Decoding…");
+  try {
+    if (typeof AudioContext === "undefined")
+      throw Error(
+        "This browser cannot decode a soundtrack. You can still export silently.",
+      );
+    const sound = await decodeSound(file);
+    if (id !== token) return release(sound);
+    const old = useRecap.getState().sound;
+    cancel();
+    const duration = sound.buffer.duration;
+    set({
+      sound,
+      audio: {
+        id,
+        name: file.name,
+        start: 0,
+        end: duration,
+        duration,
+        volume: 1,
+        muted: false,
+        auto: true,
+        offset: 0,
+      },
+      sync: "Auto",
+      tempo: 1,
+      offset: 0,
+    });
+    release(old);
+    if (typeof Worker === "undefined")
+      report("Beat analysis unavailable. Set BPM manually.");
+    else cancel = analyzeBuffer(sound.buffer, report, patch);
+  } catch (e) {
+    if (id === token) report(e instanceof Error ? e.message : String(e));
+  }
+}
 export function Music() {
   const {
     audio: a,
@@ -26,66 +72,43 @@ export function Music() {
     end,
     montage,
   } = useRecap();
-  const [status, report] = useState("");
+  const status = useStatus(),
+    report = useStatus.setState;
   const input = useRef<HTMLInputElement>(null);
-  function patch(change: Partial<Track>) {
-    set((s) => ({ audio: s.audio && { ...s.audio, ...change } }));
-  }
-  async function load(file: File) {
-    const id = ++token;
-    report("Decoding…");
-    try {
-      if (typeof AudioContext === "undefined")
-        throw Error(
-          "This browser cannot decode a soundtrack. You can still export silently.",
-        );
-      const sound = await decodeSound(file);
-      if (id !== token) return release(sound);
-      const old = useRecap.getState().sound;
-      cancel();
-      const duration = sound.buffer.duration;
-      set({
-        sound,
-        audio: {
-          id,
-          name: file.name,
-          start: 0,
-          end: duration,
-          duration,
-          volume: 1,
-          muted: false,
-          auto: true,
-          offset: 0,
-        },
-        sync: "Auto",
-        tempo: 1,
-        offset: 0,
-      });
-      release(old);
-      if (typeof Worker === "undefined")
-        report("Beat analysis unavailable. Set BPM manually.");
-      else cancel = analyzeBuffer(sound.buffer, report, patch);
-    } catch (e) {
-      if (id === token) report(String(e));
-    }
-  }
   return (
     <>
       <input
         hidden
         type="file"
-        accept="audio/*"
+        accept={audioAccept}
         ref={input}
         onChange={(e) => {
           const f = e.target.files?.[0];
-          if (f) void load(f);
+          if (f) void loadSoundtrack(f);
           e.target.value = "";
         }}
       />
-      <button onClick={() => input.current!.click()}>
+      <button
+        onClick={() => {
+          input.current!.accept = audioAccept;
+          input.current!.click();
+        }}
+      >
         {a ? "Replace soundtrack" : "Import soundtrack"}
       </button>
-      {status && <small>{status}</small>}
+      <small>
+        Drop an MP3, WAV, M4A, AAC, FLAC, Ogg or Opus file here.{" "}
+        <button
+          type="button"
+          onClick={() => {
+            input.current!.removeAttribute("accept");
+            input.current!.click();
+          }}
+        >
+          All files
+        </button>
+      </small>
+      {status && <small role="status">{status}</small>}
       {a && (
         <small>
           {a.name} · {a.detected ? a.detected.bpm + " BPM" : "Manual tempo"}

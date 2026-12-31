@@ -120,6 +120,9 @@ export const notice = create(() => "");
 export let jump = (t: number, play = false) => {};
 export const connect: typeof playback = (canvas, report, status) => {
   const pool = (preview = new PreviewPool());
+  const back = new OffscreenCanvas(1, 1);
+  const display = canvas.getContext("2d")!;
+  let revision = 0;
   let p = useRecap.getState(),
     offset = playhead,
     anchor = 0,
@@ -205,7 +208,11 @@ export const connect: typeof playback = (canvas, report, status) => {
       } else if (now() >= nextCycle) schedule(playhead);
       else if (now() + 0.12 >= nextCycle) schedule(low(), nextCycle - now());
     }
-    void renderYearRecapFrame(p, playhead, canvas, "preview", pool, playing);
+    // Present only complete frames, including when the vertical wrapper awaits the scene.
+    const version = ++revision;
+    void renderYearRecapFrame(p, playhead, back, "preview", pool, playing).then(() => {
+      if (alive && version === revision) display.drawImage(back, 0, 0);
+    });
     notice.setState(
       pool.failed.size
         ? "Video decode failed. Replace the affected clip."
@@ -252,9 +259,9 @@ export const connect: typeof playback = (canvas, report, status) => {
       next.audio?.start !== p.audio?.start ||
       next.audio?.end !== p.audio?.end;
     const [w, h] = formats[next.framed ? "9:16" : next.format];
-    if (canvas.width !== w / 2 || canvas.height !== h / 2) {
-      canvas.width = w / 2;
-      canvas.height = h / 2;
+    if (back.width !== w / 2 || back.height !== h / 2) {
+      back.width = canvas.width = w / 2;
+      back.height = canvas.height = h / 2;
     }
     const time =
       next.sound !== p.sound ? 0 : (playhead * next.duration) / p.duration;
@@ -297,6 +304,7 @@ export const connect: typeof playback = (canvas, report, status) => {
       preview = undefined;
       unsubscribe();
       cancelAnimationFrame(frame);
+      back.width = back.height = 1;
       canvas.width = 0;
       jump = () => {};
     },

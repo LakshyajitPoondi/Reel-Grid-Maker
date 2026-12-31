@@ -36,10 +36,10 @@ import { connect, useRecap } from "./player";
 import { entrances, modes, type YearRecapProject } from "./scene";
 import "./recap.css";
 
-import { Music, ClipTools } from "./MediaControls";
+import { loadSoundtrack, Music, ClipTools } from "./MediaControls";
 import { Timeline, transition } from "./Timeline";
 import { jump } from "./player";
-import { release } from "../engine/audio";
+import { isAudio, release } from "../engine/audio";
 import { music, spawner } from "./scene";
 const set = useRecap.setState;
 type Key<T> = {
@@ -703,6 +703,17 @@ function Workspace({ picker }: { picker: ReactNode }) {
     input.current!.click();
   }
   async function add(files: File[], target: Slot) {
+    const tracks = files.filter(isAudio);
+    if (tracks.length > 1) return message("Choose one soundtrack at a time.");
+    if (tracks.length) {
+      message("");
+      const panel = document
+        .querySelector(".recap .controlsRail input[type=file]")
+        ?.closest("details");
+      if (panel) panel.open = true;
+      void loadSoundtrack(tracks[0]);
+      files = files.filter((file) => !isAudio(file));
+    }
     if (busy || !files.length) return;
     const base = demo ? [] : photos;
     if (target === "add" && files.length + base.length > 40)

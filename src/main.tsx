@@ -1,3 +1,4 @@
+import { isAudio } from "./engine/audio";
 import { Help, TooltipLayer } from "./Help";
 import { Guide } from "./Guide";
 import { lazy, Suspense } from "react";
@@ -141,11 +142,7 @@ function GridTransitions() {
         if (e.defaultPrevented) return;
         e.preventDefault();
         const files = Array.from(e.dataTransfer.files);
-        if (
-          files.length === 1 &&
-          (files[0].type.startsWith("audio/") ||
-            /\.(mp3|wav|m4a|aac|ogg|flac)$/i.test(files[0].name))
-        )
+        if (files.length === 1 && isAudio(files[0]))
           window.dispatchEvent(
             new CustomEvent("audio-drop", { detail: files[0] }),
           );

@@ -352,6 +352,9 @@ export function montagePlan(p: YearRecapProject) {
         ? p.drop + i * p.cutSeconds
         : m.at(start + i / p.cuts);
     if (time >= p.end) break;
+    // Avoid a single-frame first or last shot when the drop falls between beats.
+    if (!p.flashes && p.accent === "Crossfade" &&
+        (time - plan[plan.length - 1].time < 0.36 || p.end - time < 0.36)) continue;
     if (time > p.drop + 0.0001) cut(time);
   }
   return plan;

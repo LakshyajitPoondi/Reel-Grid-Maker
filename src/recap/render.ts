@@ -52,6 +52,7 @@ function background(
         ? cached.image
         : new OffscreenCanvas(width, height);
     const layer = image.getContext("2d")!;
+    layer.imageSmoothingQuality = "high";
     layer.clearRect(0, 0, width, height);
     layer.filter =
       "brightness(" +
@@ -270,11 +271,11 @@ export async function renderYearRecapFrame(
   const active = plan[index];
   const style = index === 0 ? p.transition : p.accent;
   const mix =
-    active && style === "Crossfade"
+    active && (style === "Crossfade" || (!p.flashes && style === "Flash"))
       ? smooth(
           (time - active.time) /
             Math.min(
-              0.14,
+              p.flashes ? 0.14 : 0.35,
               ((plan[index + 1]?.time ?? p.end) - active.time) * 0.65,
             ),
         )
@@ -387,6 +388,8 @@ export async function renderYearRecapFrame(
   ctx.save();
   try {
     ctx.resetTransform();
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
     background(
       ctx,
       p,

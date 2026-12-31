@@ -1,7 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { AudioLines, Volume2, VolumeX, Plus } from "lucide-react";
 import { useProject, update } from "./store";
-import { importTrack, removeTrack, reliable, type Track } from "./engine/audio";
+import {
+  audioAccept,
+  importTrack,
+  removeTrack,
+  reliable,
+  type Track,
+} from "./engine/audio";
 import { timing } from "./engine/timing";
 import { transport } from "./engine/playback";
 import { analyze } from "./engine/worker";
@@ -117,7 +123,7 @@ export function Soundtrack() {
         hidden
         type="file"
         ref={input}
-        accept="audio/*,.mp3,.wav,.aac,.m4a,.ogg,.flac"
+        accept={audioAccept}
         onChange={(e) => {
           const f = e.target.files?.[0];
           if (f) void load(f);

@@ -45,3 +45,12 @@ test("Photo flashes require explicit opt-in across presets", () => {
     assert.ok(cards(true).some(c => c.flash > 0));
   }
 });
+
+test("Default presets avoid blinking on short montage cuts", () => {
+  for (const settings of Object.values(presets)) {
+    const p = { ...project, ...settings, drop: 9.49 };
+    const plan = montagePlan(p);
+    assert.equal(p.accent, "Crossfade");
+    assert.ok(plan.every((c,i)=>(plan[i+1]?.time??p.end)-c.time>=.36));
+  }
+});
