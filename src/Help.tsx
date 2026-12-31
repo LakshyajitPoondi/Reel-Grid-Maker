@@ -21,6 +21,8 @@ const notes: Record<string, string> = {
   "Montage start (s)": "Line up the first rapid cut with the musical drop.",
   "Card entrance": "Choose how memories appear as the camera moves.",
   "Photo flashes": "Add brief white highlights to new memories and allow Flash transitions in the montage.",
+  "Large montage title":
+    "Keep the year on screen through the slideshow, grown to fill the frame. Turn it off to fade the title out as the slideshow begins.",
   "Closing montage":
     "Switch from floating cards to beat-matched full-screen or split-screen cuts.",
   "Export framing":

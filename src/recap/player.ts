@@ -8,6 +8,7 @@ import { initial } from "./scene";
 import { renderYearRecapFrame } from "./render";
 
 import { PreviewPool } from "./frames";
+import { loadFont } from "./fonts";
 export const useRecap = create<typeof initial>(() => ({
   ...initial,
   ...presets["Memory Orbit"],
@@ -276,7 +277,21 @@ export const connect: typeof playback = (canvas, report, status) => {
     else paint();
   }
   pausePreview = pause;
+  let face = "";
+  function font() {
+    const name = useRecap.getState().font;
+    if (name === face) return;
+    face = name;
+    loadFont(name).then(
+      () => {
+        if (alive && !playing) paint();
+      },
+      () => {},
+    );
+  }
+  font();
   sync();
+  const unwatch = useRecap.subscribe(font);
   const unsubscribe = useRecap.subscribe(sync);
   document.fonts.ready.then(() => {
     if (alive) paint();
@@ -303,6 +318,7 @@ export const connect: typeof playback = (canvas, report, status) => {
       pool.dispose();
       preview = undefined;
       unsubscribe();
+      unwatch();
       cancelAnimationFrame(frame);
       back.width = back.height = 1;
       canvas.width = 0;

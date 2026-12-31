@@ -43,6 +43,51 @@ function descriptor(id: number, ...parts: Uint8Array[]) {
   if (body.length >= 128) throw Error("Unexpected AAC configuration.");
   return join(bytes(id, body.length), body);
 }
+const aacRates = [
+  96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025,
+  8000,
+];
+// WebCodecs should describe AAC with a bare AudioSpecificConfig. Chrome on
+// Windows hands over Media Foundation's complete ES descriptor instead, and
+// players treat a track that embeds it as silent. Unwrap that, and fall back
+// to the AAC-LC stereo configuration that was requested from the encoder.
+export function aacConfig(
+  description: Uint8Array | undefined,
+  rate: number,
+): Uint8Array {
+  const valid = (c?: Uint8Array): c is Uint8Array =>
+    !!c &&
+    c.length >= 2 &&
+    c.length < 64 &&
+    c[0] >> 3 === 2 &&
+    (((c[0] & 7) << 1) | (c[1] >> 7)) < aacRates.length &&
+    ((c[1] >> 3) & 15) > 0;
+  function unwrap(d: Uint8Array) {
+    let i = 0;
+    while (i < d.length) {
+      const tag = d[i++];
+      let size = 0,
+        byte: number;
+      do {
+        byte = d[i++];
+        size = (size << 7) | (byte & 127);
+      } while (byte & 128 && i < d.length);
+      if (tag === 5) return d.slice(i, i + size);
+      if (tag === 3) {
+        const flags = d[i + 2];
+        i += 3 + (flags & 128 ? 2 : 0) + (flags & 32 ? 2 : 0);
+        if (flags & 64) i += 1 + d[i];
+      } else if (tag === 4) i += 13;
+      else i += size;
+    }
+  }
+  const config =
+    description?.[0] === 3 ? unwrap(description) : description?.slice();
+  if (valid(config)) return config;
+  const index = aacRates.indexOf(rate);
+  if (index < 0) throw Error("Unexpected AAC configuration.");
+  return bytes((2 << 3) | (index >> 1), ((index & 1) << 7) | (2 << 3));
+}
 function audioEntry(config: Uint8Array, rate: number, bitrate: number) {
   const decoder = descriptor(
     4,
@@ -83,7 +128,8 @@ export function mp4(s: Settings, v: Stream, a?: AudioStream) {
     u32(3),
   );
   function track(stream: Stream, offset: number, audio?: AudioStream) {
-    const { packets, config } = stream;
+    const { packets } = stream;
+    const config = audio ? aacConfig(stream.config, audio.rate) : stream.config;
     if (!config?.length || !packets.length)
       throw Error("Missing encoder configuration or samples.");
     const scale = audio?.rate ?? 60000;

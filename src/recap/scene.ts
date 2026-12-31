@@ -124,7 +124,7 @@ export interface MemoryPlane {
   spawnTime: number;
   revealDuration: number;
 }
-const clamp = (n: number) => Math.min(1, Math.max(0, n));
+export const clamp = (n: number) => Math.min(1, Math.max(0, n));
 export function smooth(n: number) {
   const u = clamp(n);
   return u * u * (3 - 2 * u);
@@ -137,11 +137,19 @@ function travel(p: YearRecapProject) {
         (p.mode === "Cinematic push-in" ? 1.15 : 1);
 }
 export function cameraAt(p: YearRecapProject, time: number): Camera {
-  const u = clamp(
-    (time - p.flight) / ((p.montage ? p.drop : p.end) - p.flight),
-  );
+  const raw = (time - p.flight) / ((p.montage ? p.drop : p.end) - p.flight);
+  // Leave rest gradually. The first 15% of the flight ramps up the speed.
+  const ramp = 0.15,
+    n = clamp(raw);
+  const u =
+    (n < ramp ? (n * n) / (2 * ramp) : n - ramp / 2) / (1 - ramp / 2);
   const v = u ** p.acceleration;
-  const progress = v + (smooth(v) - v) * p.easing;
+  // Coast through the cut so cards dissolving into the montage keep moving.
+  const coast =
+    p.montage && raw > 1
+      ? ((raw - 1) * p.acceleration * (1 - p.easing)) / (1 - ramp / 2)
+      : 0;
+  const progress = v + (smooth(v) - v) * p.easing + coast;
   const drift = p.mode === "Gentle drift",
     push = p.mode === "Cinematic push-in";
   const phase = progress * Math.PI * p.speed;
