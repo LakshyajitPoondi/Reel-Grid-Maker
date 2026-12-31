@@ -35,3 +35,13 @@ test("Vertical framing preserves landscape geometry and timing", () => {
   assert.deepEqual(montagePlan(framed), montagePlan(p));
   assert.ok(montagePlan(p).some((c) => c.ids.length === 3));
 });
+
+test("Photo flashes require explicit opt-in across presets", () => {
+  for (const settings of Object.values(presets)) {
+    const p = { ...project, ...settings };
+    const cards = (flashes = p.flashes) =>
+      visibleCards({ ...p, flashes }, p.build + 0.06, 1920, 1080);
+    assert.ok(cards().every(c => c.flash === 0));
+    assert.ok(cards(true).some(c => c.flash > 0));
+  }
+});

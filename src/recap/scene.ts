@@ -12,7 +12,6 @@ export const entrances = [
   "Hard pop",
   "Fade",
   "Scale reveal",
-  "Photographic flash",
 ] as const;
 export const initial = {
   startZ: 0,
@@ -88,7 +87,7 @@ export const initial = {
   tempo: 1,
   spawnRate: 4,
   batch: 1,
-  reduced: false,
+  flashes: false,
   build: 1.5,
   flight: 3.5,
   drop: 9.5,

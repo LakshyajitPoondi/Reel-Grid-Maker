@@ -19,8 +19,8 @@ const notes: Record<string, string> = {
     "Choose a steady, wide shot with the main subject near the centre.",
   "Beat drop (s)": "Place the first montage cut at the musical drop.",
   "Montage start (s)": "Line up the first rapid cut with the musical drop.",
-  "Card entrance":
-    "Photographic flash briefly lights each card like a camera shutter. Choose Fade for softer motion.",
+  "Card entrance": "Choose how memories appear as the camera moves.",
+  "Photo flashes": "Add brief white highlights to new memories and allow Flash transitions in the montage.",
   "Closing montage":
     "Switch from floating cards to beat-matched full-screen or split-screen cuts.",
   "Export framing":

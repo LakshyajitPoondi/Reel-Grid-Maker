@@ -88,7 +88,7 @@ export const presets: Record<string, Partial<Project>> = {
     ...base,
     speed: 0.5,
     density: 55,
-    entrance: "Photographic flash",
+    entrance: "Fade",
     reveal: 0.95,
     grain: { ...initial.grain, intensity: 0.065 },
     vignette: 0.36,

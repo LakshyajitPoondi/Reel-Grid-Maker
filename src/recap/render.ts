@@ -148,14 +148,14 @@ export function visibleCards(
       p.opacity *
       visibility *
       (p.entrance === "Hard pop" ||
-      (p.entrance === "Photographic flash" && !p.reduced && p.reveal < 0.7)
+      (p.flashes && p.entrance === "Fade" && p.reveal < 0.7)
         ? 1
         : reveal);
     if (opacity < 0.001) continue;
     const scale = p.entrance === "Scale reveal" ? 0.55 + 0.45 * reveal : 1;
     const flash =
-      p.entrance === "Photographic flash"
-        ? (p.reduced ? 0 : p.reveal >= 0.7 ? 0.09 : 0.2) *
+      p.flashes
+        ? (p.reveal >= 0.7 ? 0.09 : 0.2) *
           (1 - smooth(age / Math.min(0.17, plane.revealDuration)))
         : 0;
     cards.push({
@@ -480,7 +480,7 @@ export async function renderYearRecapFrame(
     if (
       active &&
       style === "Flash" &&
-      !p.reduced &&
+      p.flashes &&
       (!index ||
         (index % 4 === 0 && active.time - plan[index - 4].time >= 0.45))
     ) {

@@ -282,6 +282,7 @@ function Inspector({
               })}
               {select("mode", "Direction", modes)}
               {select("entrance", "Card entrance", entrances)}
+              {toggle("flashes", "Photo flashes")}
               {grain}
             </>,
             true,
@@ -520,7 +521,7 @@ function Inspector({
               {select("entrance", "Style", entrances)}
               {p.entrance !== "Hard pop" &&
                 range("reveal", "Reveal duration (s)", 0.1, 1.5, 0.01)}
-              {toggle("reduced", "Reduce flashes")}
+              {toggle("flashes", "Photo flashes")}
               {range("batch", "Simultaneous cards", 1, 10)}
               {p.sync === "Seconds"
                 ? range("interval", "Spawn interval (s)", 0, 2, 0.01)
