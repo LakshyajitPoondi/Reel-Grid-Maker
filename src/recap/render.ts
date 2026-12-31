@@ -6,6 +6,7 @@ import {
   cameraAt,
   project,
   smooth,
+  clamp,
   type YearRecapProject,
 } from "./scene.ts";
 import { sourceTime, type Memory } from "./media.ts";
@@ -15,7 +16,7 @@ type Context = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 const layouts = new WeakMap<YearRecapProject, ReturnType<typeof arrange>>();
 const backgrounds = new WeakMap<
   Target,
-  { key: string; source: ImageBitmap; image: OffscreenCanvas }
+  { key: string; source: Texture; image: OffscreenCanvas }
 >();
 
 const schedules = new WeakMap<
@@ -26,24 +27,40 @@ function cuts(p: YearRecapProject) {
   if (!schedules.has(p)) schedules.set(p, montagePlan(p));
   return schedules.get(p)!;
 }
-const approach = (p: YearRecapProject) => Math.max(p.flight, p.drop - 0.85);
+export const approach = (p: YearRecapProject) =>
+  Math.max(p.flight, p.drop - 1.2);
+// A drawable the compositor borrows. Its owner keeps it alive past the frame.
+export type Texture = ImageBitmap | OffscreenCanvas;
 function background(
   ctx: Context,
   p: YearRecapProject,
   t: number,
   target: Target,
-  bitmap?: ImageBitmap,
+  bitmap?: Texture,
 ) {
   const { width: w, height: h } = target;
   ctx.fillStyle = "black";
   ctx.fillRect(0, 0, w, h);
   if (!p.hero || !bitmap) return;
-  const key = [p.hero.id, w, h, p.blur, p.brightness].join("/");
+  const push = p.push * (p.mode === "Cinematic push-in" ? 2.6 : 1);
+  const cover =
+    (p.crop === "Cover" ? Math.max : Math.min)(
+      w / bitmap.width,
+      h / bitmap.height,
+    ) * p.zoom;
+  const key = [p.hero.id, w, h, p.blur, p.brightness, cover, push].join("/");
   let cached = backgrounds.get(target);
-  if (!cached || cached.key !== key || cached.source !== bitmap) {
+  // Filter once per source. A photo stays put for the whole export, so this
+  // layer is reused by every frame.
+  const plain = !p.blur && p.brightness === 1;
+  if (
+    !(plain && p.hero.clip) &&
+    (!cached || cached.key !== key || cached.source !== bitmap)
+  ) {
     const factor = Math.min(
       1,
-      (1.5 * Math.max(w, h)) / Math.max(bitmap.width, bitmap.height),
+      cover * (1 + push),
+      p.blur > 3 ? 1600 / Math.max(bitmap.width, bitmap.height) : 1,
     );
     const width = Math.max(1, Math.round(bitmap.width * factor)),
       height = Math.max(1, Math.round(bitmap.height * factor));
@@ -64,9 +81,8 @@ function background(
     cached = { key, image, source: bitmap };
     backgrounds.set(target, cached);
   }
-  const { image } = cached;
+  const image = plain && p.hero.clip ? bitmap : cached!.image;
   const progress = smooth(t / p.duration);
-  const push = p.push * (p.mode === "Cinematic push-in" ? 2.6 : 1);
   const scale =
     (p.crop === "Cover" ? Math.max : Math.min)(
       w / image.width,
@@ -104,8 +120,17 @@ export function visibleCards(
     // Dolly the sensor toward a fixed gate in world space. At depth 1 its
     // projected aperture matches the full-frame crop exactly.
     const anchor = cameraAt(p, start).position;
-    const u = (approachAmount = smooth((time - start) / (p.drop - start)));
-    const position = { x: anchor.x + 0.7, y: anchor.y - 0.45, z: anchor.z + 5 };
+    // Ease the logarithm of the distance. The memory then grows at an even
+    // perceived rate instead of lunging at the lens on the last few frames.
+    const s = (time - start) / (p.drop - start),
+      far = 5;
+    const u = 1 - (far ** (1 - smooth(s)) - 1) / (far - 1);
+    approachAmount = clamp(s * 1.25);
+    const position = {
+      x: anchor.x + 0.7,
+      y: anchor.y - 0.45,
+      z: anchor.z + far,
+    };
     for (const axis of ["x", "y", "z"] as const)
       camera.position[axis] +=
         u * (position[axis] - (axis === "z" ? 1 : 0) - camera.position[axis]);
@@ -127,7 +152,7 @@ export function visibleCards(
     if (box)
       cards.push({
         ...box,
-        opacity: smooth(u * 6),
+        opacity: smooth(s * 3.5),
         flash: 0,
         mediaId: target,
         spawn: start,
@@ -146,6 +171,8 @@ export function visibleCards(
       (p.exit === "Fade" ? smooth((box.depth - camera.near) / 1.6) : 1);
     const opacity =
       (1 - smooth(approachAmount)) *
+      // The travelling copy takes over from its own floating card.
+      (plane.mediaId === target ? 1 - smooth(approachAmount * 3) : 1) *
       p.opacity *
       visibility *
       (p.entrance === "Hard pop" ||
@@ -198,18 +225,24 @@ function title(
       ? smooth((t - p.end) / 0.25)
       : 1 - smooth((t - p.end + p.titleOut) / p.titleOut));
   const grow =
-    p.montage && p.bigTitle && !ending ? smooth((t - p.drop + 0.12) / 0.27) : 0;
+    p.montage && p.bigTitle && !ending ? smooth((t - p.drop + 0.3) / 0.6) : 0;
+  const leave =
+    p.montage && !p.bigTitle && !ending
+      ? 1 - smooth((t - p.drop + 0.35) / 0.35)
+      : 1;
   const size =
     ((Math.min(w, h) * p.fontSize) / 100) * (0.88 + 0.12 * fade + grow * 1.35);
   const text = ending && p.ending === "Year change" ? p.outro : p.title;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillStyle = p.color;
-  ctx.globalAlpha = p.textOpacity * fade;
+  ctx.globalAlpha = p.textOpacity * fade * leave;
   ctx.shadowColor = "#0007";
   ctx.shadowBlur = size * 0.14;
+  const face = 'px "' + p.font + '", ' + p.font + ", sans-serif";
+  const heavy = Math.max(p.weight, 850);
   ctx.font =
-    (closing ? 850 : p.weight) + " " + size + "px " + p.font + ", sans-serif";
+    Math.round(p.weight + (heavy - p.weight) * grow) + " " + size + face;
   ctx.letterSpacing = p.spacing * size + "px";
   ctx.fillText(
     p.characters
@@ -222,12 +255,38 @@ function title(
     w * 0.9,
   );
   if (p.subtitle) {
-    ctx.font = "500 " + size * 0.21 + "px " + p.font + ", sans-serif";
+    ctx.font = "500 " + size * 0.21 + face;
     ctx.letterSpacing = size * 0.025 + "px";
     ctx.fillText(p.subtitle, w * p.titleX, h * p.titleY + size * 0.64, w * 0.9);
   }
 }
 
+const shadows = new Map<string, OffscreenCanvas>();
+const grid = 160;
+// The blur is proportional to the card, so one small sprite per shape replaces
+// a live blur pass, which at 4K covered hundreds of pixels for every card.
+function shadow(a: number, b: number, radius: number) {
+  const unit = grid / Math.min(a, b),
+    w = Math.round(a * unit),
+    h = Math.round(b * unit),
+    pad = Math.round(grid * 0.2);
+  const key = [w, h, radius].join("/");
+  let sprite = shadows.get(key);
+  if (!sprite) {
+    sprite = new OffscreenCanvas(w + pad * 2, h + pad * 2);
+    const ctx = sprite.getContext("2d")!;
+    ctx.shadowColor = "rgba(0,0,0,.216)";
+    ctx.shadowBlur = grid * 0.1;
+    // Draw the caster outside the sprite, leaving only its shadow.
+    ctx.shadowOffsetX = sprite.width * 2;
+    ctx.beginPath();
+    ctx.roundRect(pad - sprite.width * 2, pad, w, h, (grid * radius) / 100);
+    ctx.fill();
+    if (shadows.size >= 96) shadows.delete(shadows.keys().next().value!);
+    shadows.set(key, sprite);
+  }
+  return { sprite, x: pad / w, y: pad / h };
+}
 const inner = new WeakMap<Target, OffscreenCanvas>();
 export async function renderYearRecapFrame(
   p: YearRecapProject,
@@ -237,7 +296,7 @@ export async function renderYearRecapFrame(
   pool?: PreviewPool,
   playing = false,
   signal = new AbortController().signal,
-  fetchFrame?: (r: Request) => Promise<ImageBitmap>,
+  fetchFrame?: (r: Request) => Promise<Texture>,
 ) {
   const ctx = target.getContext("2d") as Context;
   const { width: w, height: h } = target;
@@ -275,7 +334,7 @@ export async function renderYearRecapFrame(
       ? smooth(
           (time - active.time) /
             Math.min(
-              p.flashes ? 0.14 : 0.35,
+              p.flashes ? 0.14 : index ? 0.35 : 0.5,
               ((plan[index + 1]?.time ?? p.end) - active.time) * 0.65,
             ),
         )
@@ -284,7 +343,14 @@ export async function renderYearRecapFrame(
   const cards = scene ? visibleCards(p, time, w, h) : [];
   const resolve = p.montage ? 1 : 1 - smooth((time - p.end + 0.55) / 0.55);
   const requests: Request[] = [];
-  function need(media: Memory, spawn: number, size: number, priority: number) {
+  function need(
+    media: Memory,
+    spawn: number,
+    a: number,
+    b: number,
+    priority: number,
+  ) {
+    const size = Math.max(a, b);
     const key =
       media.id +
       "/" +
@@ -293,7 +359,17 @@ export async function renderYearRecapFrame(
         : ending && spawn === time
           ? "still"
           : spawn);
-    if (media.clip || (fetchFrame && media.file))
+    // Long edge of the source once it covers its box.
+    function covering() {
+      const iw = media.width ?? media.bitmap.width,
+        ih = media.height ?? media.bitmap.height;
+      return (
+        Math.max(iw, ih) *
+        Math.max(a / iw, b / ih) *
+        (media === p.hero ? p.zoom : media.zoom)
+      );
+    }
+    if (media.clip || fetchFrame)
       requests.push({
         media,
         key,
@@ -301,10 +377,7 @@ export async function renderYearRecapFrame(
         edge: fetchFrame
           ? Math.min(
               4096,
-              Math.ceil(
-                (size * (media === p.hero ? p.zoom * 1.5 : media.zoom * 1.8)) /
-                  256,
-              ) * 256,
+              Math.ceil((covering() * 1.1) / 256) * 256,
             )
           : size > 480
             ? 960
@@ -317,7 +390,7 @@ export async function renderYearRecapFrame(
   }
   const heroKey =
     p.hero && (scene || ending)
-      ? need(p.hero, loop ? time : 0, Math.max(w, h), 5)
+      ? need(p.hero, loop ? time : 0, w, h, 5)
       : "";
   function panels(ids: number[], spawn: number, alpha: number) {
     const n = ids.length;
@@ -332,7 +405,8 @@ export async function renderYearRecapFrame(
         b,
         media,
         alpha,
-        key: need(media, spawn, Math.max(a, b), 5),
+        spawn,
+        key: need(media, spawn, a, b, 5),
       };
     });
   }
@@ -350,25 +424,33 @@ export async function renderYearRecapFrame(
     : ending && p.ending === "Hold memory" && p.photos.length
       ? panels([Math.min(p.last, p.photos.length) - 1], time, 1)
       : [];
+  // Dissolve the last shot into the ending rather than snapping back.
+  if (ending && plan.length && p.accent === "Crossfade") {
+    const left =
+      1 - smooth((time - p.end) / Math.min(0.45, (p.duration - p.end) * 0.6));
+    if (left > 0.001) layers.push(...shot(plan.length - 1, left));
+  }
   if (pool && playing && quality === "preview") {
     if (active && p.hero && p.end - time < 0.16)
-      need(p.hero, p.ending === "Seamless loop" ? p.end : 0, w, 2);
+      need(p.hero, p.ending === "Seamless loop" ? p.end : 0, w, h, 2);
     const upcoming = plan[index + 1];
     if (!ending && upcoming && upcoming.time - time < 0.15) shot(index + 1, 0);
     if (scene)
       for (const c of visibleCards(p, time + 0.12, w, h))
-        if (c.spawn > time) need(p.photos[c.mediaId], c.spawn, c.width, -1);
+        if (c.spawn > time) need(p.photos[c.mediaId], c.spawn, c.width, c.height, -1);
   }
 
   const keys = cards.map((c) =>
     need(
       p.photos[c.mediaId],
       c.spawn,
-      Math.max(c.width, c.height),
+      c.width,
+      c.height,
       c.gate ? 6 : Math.min(2, c.width / w + c.height / h) + 1 / c.depth,
     ),
   );
-  // Resolve in paint order. Only one decoded layer is owned by the compositor.
+  // Resolve in paint order. An export borrows textures that outlive the frame:
+  // closing one while the GPU still has its draw queued blanks that memory.
   let owned: ImageBitmap | undefined;
   const previewing = quality === "preview" ? pool : undefined;
   if (previewing) previewing.update(requests, playing);
@@ -379,9 +461,12 @@ export async function renderYearRecapFrame(
     owned = undefined;
     const request = requests.find((r) => r.key === key);
     if (!request) return m.bitmap;
-    owned = await (fetchFrame
-      ? fetchFrame(request)
-      : exactFrame(request, signal));
+    if (fetchFrame) {
+      const texture = await fetchFrame(request);
+      signal.throwIfAborted();
+      return texture;
+    }
+    owned = await exactFrame(request, signal);
     signal.throwIfAborted();
     return owned;
   }
@@ -419,6 +504,16 @@ export async function renderYearRecapFrame(
       ctx.translate(x, y);
       ctx.rotate(angle);
       ctx.globalAlpha = opacity * resolve;
+      if (p.shadow) {
+        const s = shadow(a, b, card.gate ? 0 : p.radius);
+        ctx.drawImage(
+          s.sprite,
+          -a * (0.5 + s.x),
+          -b * (0.5 + s.y) + b * 0.035,
+          a * (1 + 2 * s.x),
+          b * (1 + 2 * s.y),
+        );
+      }
       ctx.beginPath();
       ctx.roundRect(
         -a / 2,
@@ -427,16 +522,6 @@ export async function renderYearRecapFrame(
         b,
         card.gate ? 0 : (Math.min(a, b) * p.radius) / 100,
       );
-      if (p.shadow) {
-        ctx.shadowColor = "rgba(0,0,0,.48)";
-        ctx.shadowBlur = Math.min(a, b) * 0.1;
-        ctx.shadowOffsetY = b * 0.035;
-        ctx.fillStyle = "#000";
-        ctx.globalAlpha *= 0.45;
-        ctx.fill();
-        ctx.globalAlpha = opacity * resolve;
-        ctx.shadowColor = "transparent";
-      }
       ctx.clip();
       const media = p.photos[mediaId];
       const fit = Math.max(a / image.width, b / image.height) * media.zoom;
@@ -464,9 +549,15 @@ export async function renderYearRecapFrame(
       }
       ctx.restore();
     }
-    for (const { x, y, a, b, key, media, alpha } of layers) {
+    for (const { x, y, a, b, key, media, alpha, spawn } of layers) {
       const frame = previewing ? source(media, key) : await read(media, key);
-      const s = Math.min(frame.width / a, frame.height / b) / media.zoom;
+      // Full-frame shots keep drifting so the move into the slideshow does not
+      // stop dead. The first one starts at exactly the size the camera reached.
+      const held = Math.max(0, time - Math.max(spawn, p.drop));
+      const drift =
+        spawn === time ? 1 : 1 + (0.028 * held * held) / (held + 0.35);
+      const s =
+        Math.min(frame.width / a, frame.height / b) / media.zoom / drift;
       ctx.globalAlpha = alpha;
       ctx.drawImage(
         frame,

@@ -101,15 +101,29 @@ export async function probe(s: Settings) {
     throw Error(
       "Export needs WebCodecs, workers and OffscreenCanvas. Try Chrome or Edge over HTTPS.",
     );
-  for (const config of configs(s)) {
-    if (
-      await VideoEncoder.isConfigSupported(config)
-        .then((r) => r.supported)
-        .catch(() => false)
-    )
-      return config;
-  }
+  const [first] = await usable(configs(s));
+  if (first) return first;
   throw Error(
     "Unsupported video settings. Try a smaller size, lower frame rate or another format.",
   );
+}
+async function usable(list: VideoEncoderConfig[]) {
+  const checks = await Promise.all(
+    list.map((config) =>
+      VideoEncoder.isConfigSupported(config)
+        .then((r) => !!r.supported)
+        .catch(() => false),
+    ),
+  );
+  return list.filter((_, i) => checks[i]);
+}
+// Encoders to try in order. A hardware encoder keeps 4K close to real time
+// and has the bandwidth for High profile. The software one remains a fallback.
+export async function encoders(s: Settings) {
+  await probe(s);
+  const list = configs(s);
+  const hardware = [...list]
+    .reverse()
+    .map((c) => ({ ...c, hardwareAcceleration: "prefer-hardware" as const }));
+  return usable([...hardware, ...list]);
 }

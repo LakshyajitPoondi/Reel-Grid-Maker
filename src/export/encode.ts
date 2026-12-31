@@ -1,4 +1,4 @@
-import { probe, us, frameCount, valid, type Settings } from "./settings";
+import { encoders, us, frameCount, valid, type Settings } from "./settings";
 import { mp4, type Stream } from "./mp4";
 import { encodeSound, type PCM } from "./sound";
 import { webm } from "./webm";
@@ -66,22 +66,44 @@ export async function encode(
     }
   }
 }
+type Report = (stage: string, count: number) => void;
+type Draw = (t: number, c: OffscreenCanvas) => Promise<void>;
+class EncoderError extends Error {}
 export async function encodeFrames(
   s: Settings,
-  report: (stage: string, count: number) => void,
-  draw: (t: number, c: OffscreenCanvas) => Promise<void>,
+  report: Report,
+  draw: Draw,
   pcm?: PCM,
   volume = 1,
+  settle?: () => Promise<void>,
 ) {
-  const config = await probe(s);
+  const configs = await encoders(s);
   if (s.audioRate && !pcm) throw Error("Missing audio.");
   if (pcm) report("Encoding audio", 0);
   const audio = pcm ? await encodeSound(s, pcm, volume) : undefined;
+  for (const [i, config] of configs.entries())
+    try {
+      const v = await encodeVideo(s, config, report, draw, settle);
+      report("Muxing", frameCount(s));
+      return s.webm ? webm(s, v, audio) : mp4(s, v, audio);
+    } catch (e) {
+      // Some drivers accept a configuration, then fail or drop frames.
+      if (!(e instanceof EncoderError) || i === configs.length - 1) throw e;
+    }
+  throw Error("Video encoder unavailable.");
+}
+async function encodeVideo(
+  s: Settings,
+  config: VideoEncoderConfig,
+  report: Report,
+  draw: Draw,
+  settle?: () => Promise<void>,
+) {
   let bytes = 0;
   const v: Stream = { packets: [] };
   let error: Error | undefined;
   const encoder = new VideoEncoder({
-    error: (e) => (error = e),
+    error: (e) => (error = new EncoderError(e.message)),
     output: (chunk, meta) => {
       const d = meta?.decoderConfig?.description;
       if (d) {
@@ -91,7 +113,9 @@ export async function encodeFrames(
           old &&
           (old.length !== next.length || next.some((b, i) => old[i] !== b))
         ) {
-          error = Error("Video configuration changed during encoding.");
+          error = new EncoderError(
+            "Video configuration changed during encoding.",
+          );
           return;
         }
         v.config = next;
@@ -115,10 +139,24 @@ export async function encodeFrames(
   try {
     if (!canvas.getContext("2d", { alpha: false, colorSpace: "srgb" }))
       throw Error("Canvas allocation failed.");
-    encoder.configure(config);
+    try {
+      encoder.configure(config);
+    } catch (e) {
+      throw new EncoderError(String(e));
+    }
     for (let i = 0; i < count; i++) {
       while (encoder.encodeQueueSize >= 4 && !error)
-        await new Promise((r) => setTimeout(r, 4));
+        await new Promise<void>((resolve) => {
+          const timer = setTimeout(resolve, 50);
+          encoder.addEventListener(
+            "dequeue",
+            () => {
+              clearTimeout(timer);
+              resolve();
+            },
+            { once: true },
+          );
+        });
       if (error) throw error;
       const seconds = s.start + i / s.fps;
       await draw(seconds, canvas);
@@ -132,21 +170,23 @@ export async function encodeFrames(
       } finally {
         frame.close();
       }
+      await settle?.();
       if (i % 5 === 0) report("Rendering & encoding", i + 1);
     }
     report("Finishing video", count);
-    await encoder.flush();
+    await encoder.flush().catch((e) => {
+      throw error ?? new EncoderError(String(e));
+    });
     if (error) throw error;
     if (
       !v.packets[0]?.key ||
       v.packets.length !== count ||
       v.packets.some((x, i) => Math.abs(x.time - us(i, s.fps)) > 2)
     )
-      throw Error(
+      throw new EncoderError(
         "Encoder dropped or reordered frames. Try a lower frame rate.",
       );
-    report("Muxing", count);
-    return s.webm ? webm(s, v, audio) : mp4(s, v, audio);
+    return v;
   } finally {
     if (encoder.state !== "closed") encoder.close();
     canvas.width = canvas.height = 1;

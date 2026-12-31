@@ -2,9 +2,13 @@
 
 ## Local processing
 
-The recap worker receives a structured clone of the project, immutable File references, sample bitmaps and only the selected soundtrack PCM. Each output frame is evaluated at the selected start plus the frame index divided by FPS. Its encoding timestamps start at zero. Preview and export call the same perspective renderer. The worker loads the bundled Geist font and uses the shared Grid WebCodecs encoder, audio preparation and MP4 or WebM muxer.
+The recap worker receives a structured clone of the project, immutable File references, sample bitmaps and only the selected soundtrack PCM. Each output frame is evaluated at the selected start plus the frame index divided by FPS. Its encoding timestamps start at zero. Preview and export call the same perspective renderer. The worker loads the selected bundled font and uses the shared Grid WebCodecs encoder, audio preparation and MP4 or WebM muxer.
 
-Mediabunny reads source presentation timestamps. The worker keeps up to four input streams, closes preceding samples, reuses drawing surfaces and seeks again for discontinuities. A controlled native seek handles unsupported inputs. The compositor releases its temporary bitmap before resolving the next layer. Still textures have a 100 MiB cache budget. The video encoder applies backpressure at four queued frames. Encoded packets stay in memory until muxing, with a 512 MiB video payload ceiling. Worker termination cancels the export. The main thread also aborts any native read and releases its object URL.
+Mediabunny reads source presentation timestamps. The worker keeps every clip on screen open, plus a few idle decoders, and seeks again for discontinuities. A controlled native seek handles unsupported inputs. Photos stay resident as canvases with a 480 MiB budget. The compositor borrows textures and nothing is closed until the encoder has captured the frame, since closing a bitmap with a queued GPU draw could blank a card for one frame. The filtered background and card shadows are cached. The video encoder applies backpressure at four queued frames. Encoded packets stay in memory until muxing, with a 512 MiB video payload ceiling. Worker termination cancels the export. The main thread also aborts any native read and releases its object URL.
+
+The export tries hardware H.264 first and restarts on the software encoder if the driver fails or drops frames. Chrome on Windows describes AAC with a complete ES descriptor. The muxer unwraps it to the AudioSpecificConfig. Embedding it unchanged makes the track silent in every player.
+
+A 14 s 3840 × 2160 export of 24 twelve-megapixel photos took 43 s on four CPU cores without a GPU. Earlier versions needed about 1.6 s per frame on the same machine.
 
 ## Measured runs
 
@@ -24,4 +28,4 @@ The mixed 40-item playback run used up to four preview slots, 3.11 MB of cached 
 
 ## Scope
 
-Static production preview passed locally. Vercel rewrites cover both editor routes. No hosted deployment was made. Firefox, Safari, physical mobile devices, 4K recap output, unusually large source files and all possible native-seek fallback codecs remain unverified. Codec availability depends on browser and device. Unsupported settings show a validation message. No automatic container conversion is performed. Source clip audio is excluded from exports. History is bounded to 35 entries with a 180 MiB undo texture budget. Soundtrack replacement and removal are outside undo history.
+Static production preview passed locally. Vercel rewrites cover both editor routes. No hosted deployment was made. Firefox, Safari, physical mobile devices, hardware-encoded 4K recap output, unusually large source files and all possible native-seek fallback codecs remain unverified. Codec availability depends on browser and device. Unsupported settings show a validation message. No automatic container conversion is performed. Source clip audio is excluded from exports. History is bounded to 35 entries with a 180 MiB undo texture budget. Soundtrack replacement and removal are outside undo history.

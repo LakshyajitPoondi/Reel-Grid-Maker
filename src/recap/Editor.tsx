@@ -14,6 +14,7 @@ import {
 import { Choice } from "../Fields";
 import { renderYearRecapFrame } from "./render";
 import { PreviewPool } from "./frames";
+import { fonts } from "./fonts";
 const Export = lazy(() => import("../Export"));
 import { create } from "zustand";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -292,6 +293,10 @@ function Inspector({
             <>
               {text("title", "Year text")}
               {text("subtitle", "Subtitle")}
+              {select("font", "Font", fonts)}
+              {range("fontSize", "Font size (%)", 4, 32)}
+              {text("color", "Text colour")}
+              {toggle("bigTitle", "Large montage title")}
             </>,
           )}
           {group(
@@ -539,7 +544,7 @@ function Inspector({
           {group(
             "Typography",
             <>
-              {select("font", "Font", ["Geist", "Georgia", "monospace"])}
+              {select("font", "Font", fonts)}
               {range("titleX", "Title X", 0, 1, 0.01)}
               {range("titleY", "Title Y", 0, 1, 0.01)}
               {range("titleIn", "Entrance start (s)", 0, p.end - 0.1, 0.01)}
