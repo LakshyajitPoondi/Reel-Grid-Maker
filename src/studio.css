@@ -527,3 +527,151 @@ button.hint:hover {
     font-size: 11px;
   }
 }
+
+.picker {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+  align-items: center;
+}
+.quick .picker :is(button, select) {
+  min-height: 36px;
+  height: 36px;
+  font-size: 14px;
+}
+.catalog {
+  max-width: 1120px;
+  margin: auto;
+}
+.catalog header {
+  font-size: 22px;
+  font-weight: 650;
+  border-bottom: 1px solid var(--edge);
+}
+.catalog h1 {
+  margin: clamp(36px, 7vw, 94px) 0 32px;
+  font-size: clamp(32px, 5vw, 62px);
+  letter-spacing: -0.055em;
+}
+.catalogItems {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr));
+  gap: 28px;
+}
+.catalog article {
+  border: 1px solid var(--edge);
+  border-radius: 20px;
+  overflow: hidden;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+}
+.catalog h2 {
+  font-size: 28px;
+  letter-spacing: -0.04em;
+  margin: 22px 10px 0;
+}
+.catalog p {
+  font-size: 16px;
+  margin: 8px 10px 24px;
+  max-width: 42ch;
+}
+.catalog button {
+  margin: auto 10px 10px;
+  align-self: start;
+  font-size: 15px;
+}
+.catalog small {
+  margin-top: 30px;
+  font-size: 14px;
+}
+.sample {
+  position: relative;
+  aspect-ratio: 16/9;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3px;
+  overflow: hidden;
+  border-radius: 10px;
+  container-type: inline-size;
+}
+.sample i,
+.sample.year-recap {
+  background-image: url(/samples.png);
+  background-size: 300% 200%;
+}
+.sample.year-recap {
+  background-position: 0 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background-color: #888;
+  background-blend-mode: multiply;
+}
+.sample strong {
+  font-size: 9cqw;
+  letter-spacing: -0.06em;
+}
+.sample.year-recap i {
+  position: absolute;
+  width: 21%;
+  aspect-ratio: 1.55;
+  box-shadow: 0 4px 20px #0006;
+  border-radius: 3px;
+}
+.sample i:nth-child(1) {
+  left: -4%;
+  top: 44%;
+  transform: rotate(-6deg);
+}
+.sample i:nth-child(2) {
+  left: 20%;
+  top: 16%;
+  transform: scale(0.8);
+}
+.sample i:nth-child(3) {
+  right: 10%;
+  top: 6%;
+  transform: rotate(6deg);
+}
+.sample i:nth-child(4) {
+  bottom: 8%;
+  right: 23%;
+  transform: scale(0.62);
+}
+.sample i:nth-child(5) {
+  bottom: 1%;
+  left: 22%;
+  transform: rotate(3deg);
+}
+.sample i:nth-child(6) {
+  right: -6%;
+  bottom: 23%;
+  transform: scale(1.4) rotate(-4deg);
+}
+.sample.grid i {
+  transform: none;
+}
+
+.sample.year-recap {
+  background-size: 300% auto;
+  background-position: 0 26%;
+}
+.sample.year-recap i {
+  aspect-ratio: 0.82;
+}
+.sample.year-recap i:nth-child(4) {
+  bottom: 0;
+  right: 14%;
+}
+.sample.year-recap i:nth-child(2) {
+  top: 0;
+  left: 16%;
+}
+.sample.year-recap i:nth-child(5) {
+  bottom: -12%;
+  left: 21%;
+}
+.quick .picker button {
+  margin-top: 0;
+}

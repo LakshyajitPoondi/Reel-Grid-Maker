@@ -15,12 +15,21 @@ export async function encode(
   const plan = timing(p);
   if (!p.photos.length || !valid(s, p.format, plan.total))
     throw Error("Check photos, dimensions and export range.");
-  const config = await probe(s);
-  if (s.audioRate && !pcm) throw Error("Missing audio.");
-  if (pcm) report("Encoding audio", 0);
-  const audio = pcm ? await encodeSound(s, pcm, p.audio!.volume) : undefined;
-  let bytes = 0;
   const loaded = new Set<number>();
+  try {
+    return await encodeFrames(
+      s,
+      report,
+      async (seconds, canvas) => {
+        await sources(seconds);
+        renderFrame(seconds, p, canvas);
+      },
+      pcm,
+      p.audio?.volume,
+    );
+  } finally {
+    for (const i of loaded) p.photos[i].bitmap.close();
+  }
   async function sources(time: number) {
     const { index: i } = frameAt(p, plan, time);
     const next = (i + 1) % p.photos.length;
@@ -56,6 +65,19 @@ export async function encode(
       }
     }
   }
+}
+export async function encodeFrames(
+  s: Settings,
+  report: (stage: string, count: number) => void,
+  draw: (t: number, c: OffscreenCanvas) => Promise<void>,
+  pcm?: PCM,
+  volume = 1,
+) {
+  const config = await probe(s);
+  if (s.audioRate && !pcm) throw Error("Missing audio.");
+  if (pcm) report("Encoding audio", 0);
+  const audio = pcm ? await encodeSound(s, pcm, volume) : undefined;
+  let bytes = 0;
   const v: Stream = { packets: [] };
   let error: Error | undefined;
   const encoder = new VideoEncoder({
@@ -99,8 +121,7 @@ export async function encode(
         await new Promise((r) => setTimeout(r, 4));
       if (error) throw error;
       const seconds = s.start + i / s.fps;
-      await sources(seconds);
-      renderFrame(seconds, p, canvas);
+      await draw(seconds, canvas);
       const timestamp = us(i, s.fps);
       const frame = new VideoFrame(canvas, {
         timestamp,
@@ -127,7 +148,6 @@ export async function encode(
     report("Muxing", count);
     return s.webm ? webm(s, v, audio) : mp4(s, v, audio);
   } finally {
-    for (const i of loaded) p.photos[i].bitmap.close();
     if (encoder.state !== "closed") encoder.close();
     canvas.width = canvas.height = 1;
   }

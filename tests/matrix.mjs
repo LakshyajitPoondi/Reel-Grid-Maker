@@ -16,7 +16,7 @@ const browser = await chromium.launch({
 });
 try {
   const page = await browser.newPage();
-  await page.goto(server.resolvedUrls.local[0]);
+  await page.goto(server.resolvedUrls.local[0] + "grid");
   await page.locator(".photos img").first().waitFor();
   // Compare decoded MP4 frames with bare renders while preview chrome is visible.
   await page.getByLabel("Insta UI", { exact: true }).check();

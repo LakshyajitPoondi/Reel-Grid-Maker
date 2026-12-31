@@ -16,7 +16,7 @@ const browser = await chromium.launch({
 try {
   const page = await browser.newPage();
   page.on("pageerror", (e) => console.log(e));
-  await page.goto(server.resolvedUrls.local[0]);
+  await page.goto(server.resolvedUrls.local[0] + "grid");
   await page.locator(".photos img").first().waitFor();
   for (const webm of [false, true]) {
     const download = page.waitForEvent("download");

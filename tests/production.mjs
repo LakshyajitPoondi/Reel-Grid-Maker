@@ -29,7 +29,7 @@ try {
     if (msg.type() === "error") console.log(msg.text());
   });
   page.setDefaultTimeout(90000);
-  await page.goto(origin);
+  await page.goto(origin + "grid");
   await page.locator(".photos img").first().waitFor();
   assert(!requests.some((x) => /Export-|Advanced-|\/worker-/.test(x)));
   const dialog = page.locator("dialog.export");

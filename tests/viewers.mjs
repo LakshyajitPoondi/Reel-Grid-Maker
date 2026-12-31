@@ -16,7 +16,7 @@ try {
     deviceScaleFactor: 0.75,
   });
   page.setDefaultTimeout(6000);
-  await page.goto(server.resolvedUrls.local[0], { timeout: 30000 });
+  await page.goto(server.resolvedUrls.local[0] + "grid", { timeout: 30000 });
   await page.locator(".thumb").first().waitFor();
   await page.evaluate(() => document.fonts.ready);
   const button = (name) => page.getByRole("button", { name, exact: true });

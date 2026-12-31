@@ -22,26 +22,33 @@ let sound: Sound | undefined,
 export function currentSound() {
   return sound;
 }
-function release(old?: Sound) {
+export function release(old?: Sound) {
   if (old) {
     old.gain.disconnect();
     void old.ctx.close();
   }
 }
-export async function importTrack(file: File) {
-  const id = ++revision;
+export async function decodeSound(file: File): Promise<Sound> {
   const ctx = new AudioContext();
   try {
     const buffer = await ctx.decodeAudioData(await file.arrayBuffer());
-    if (id !== revision) {
-      void ctx.close();
-      return;
-    }
     if (buffer.duration < 0.01) throw Error();
     const gain = ctx.createGain();
     gain.connect(ctx.destination);
+    return { ctx, gain, buffer };
+  } catch {
+    void ctx.close();
+    throw Error("Cannot decode audio. Try a browser-supported WAV or MP3.");
+  }
+}
+export async function importTrack(file: File) {
+  const id = ++revision;
+  try {
+    const next = await decodeSound(file);
+    if (id !== revision) return release(next);
     const old = sound;
-    sound = { ctx, gain, buffer };
+    sound = next;
+    const { buffer } = next;
     const p = useProject.getState();
     useProject.setState({
       audio: {
@@ -65,7 +72,6 @@ export async function importTrack(file: File) {
     });
     release(old);
   } catch {
-    void ctx.close();
     if (id === revision)
       throw Error(
         "Cannot decode this audio. Check the file or try a WAV or MP3 supported by your browser.",

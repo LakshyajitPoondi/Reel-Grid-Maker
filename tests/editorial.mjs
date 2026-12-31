@@ -28,7 +28,7 @@ try {
       errors.push(r.url());
   });
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto(origin, { timeout: 90000 });
+  await page.goto(origin + "grid", { timeout: 90000 });
   await page.locator(".photos img").first().waitFor();
   const label = (name) => page.getByLabel(name, { exact: true }),
     click = (name) => page.getByRole("button", { name, exact: true }).click();

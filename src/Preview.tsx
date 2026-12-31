@@ -66,7 +66,36 @@ function Social() {
   );
 }
 export function Preview({ add, busy }: { add: () => void; busy: boolean }) {
+  const { format, timing, photos } = useProject();
+  return (
+    <TemplatePreview
+      {...{ format, add, busy }}
+      count={photos.length}
+      loop={timing.loop}
+      toggleLoop={() => update({ timing: { ...timing, loop: !timing.loop } })}
+      connect={playback}
+    />
+  );
+}
+export function TemplatePreview({
+  format,
+  add,
+  busy,
+  count,
+  loop,
+  toggleLoop,
+  connect,
+}: {
+  format: keyof typeof formats;
+  add?: () => void;
+  busy?: boolean;
+  count: number;
+  loop: boolean;
+  toggleLoop: () => void;
+  connect: typeof playback;
+}) {
   const [view, setView] = useState<(typeof views)[number]>("Standard");
+  const [wide, widen] = useState(false);
   const [social, toggleSocial] = useState(false);
   const canvas = useRef<HTMLCanvasElement>(null),
     bar = useRef<HTMLInputElement>(null),
@@ -74,10 +103,10 @@ export function Preview({ add, busy }: { add: () => void; busy: boolean }) {
   const player = useRef<ReturnType<typeof playback> | null>(null);
   const [playing, status] = useState(false),
     [large, expand] = useState(false);
-  const { format, timing, photos } = useProject();
+
   const [w, h] = formats[format];
   useLayoutEffect(() => {
-    const controls = playback(
+    const controls = connect(
       canvas.current!,
       (t, total) => {
         bar.current!.max = String(total);
@@ -92,7 +121,10 @@ export function Preview({ add, busy }: { add: () => void; busy: boolean }) {
     );
     player.current = controls;
     function keys(e: KeyboardEvent) {
-      if (e.key === "Escape") expand(false);
+      if (e.key === "Escape") {
+        widen(false);
+        expand(false);
+      }
       if (e.code === "Space" && e.target === document.body) {
         e.preventDefault();
         controls.toggle();
@@ -104,18 +136,20 @@ export function Preview({ add, busy }: { add: () => void; busy: boolean }) {
       controls.pause();
       controls.seek((event as CustomEvent<number>).detail);
     }
-    window.addEventListener("photo-seek", selectPhoto);
+    if (connect === playback)
+      window.addEventListener("photo-seek", selectPhoto);
     return () => {
       controls.dispose();
       window.removeEventListener("toggle-play", controls.toggle);
       window.removeEventListener("keydown", keys);
       window.removeEventListener("photo-seek", selectPhoto);
     };
-  }, []);
+  }, [connect]);
   return (
     <main
       style={{ "--ratio": w / h } as React.CSSProperties}
       data-view={view}
+      data-wide={wide}
       className={large ? "large" : ""}
     >
       <div className="viewerBar">
@@ -126,17 +160,30 @@ export function Preview({ add, busy }: { add: () => void; busy: boolean }) {
               <button
                 key={name}
                 data-help={name}
-                aria-pressed={view === name}
+                aria-pressed={view === name && !wide}
                 onClick={() => {
+                  widen(false);
                   setView(name);
                   if (name !== "Phone") toggleSocial(false);
                 }}
               >
                 <Icon aria-hidden />
-                {name}
+                {!add && name === "Standard" ? "Compact" : name}
               </button>
             );
           })}
+          {!add && (
+            <button
+              aria-pressed={wide}
+              onClick={() => {
+                setView("Standard");
+                toggleSocial(false);
+                widen(!wide);
+              }}
+            >
+              Expanded
+            </button>
+          )}
         </div>
         <div className="withHelp">
           <label className="toggle" data-help="Insta UI">
@@ -145,6 +192,7 @@ export function Preview({ add, busy }: { add: () => void; busy: boolean }) {
               type="checkbox"
               checked={social}
               onChange={() => {
+                widen(false);
                 setView("Phone");
                 toggleSocial(!social);
               }}
@@ -152,7 +200,9 @@ export function Preview({ add, busy }: { add: () => void; busy: boolean }) {
           </label>
           <Help name="Insta UI" />
         </div>
-        <small>{photos.length} photos</small>
+        <small>
+          {count} {add ? "photos" : "memories"}
+        </small>
       </div>
       <div className="stage">
         <div className="screen">
@@ -163,7 +213,7 @@ export function Preview({ add, busy }: { add: () => void; busy: boolean }) {
           />
           {social && <Social />}
         </div>
-        {!photos.length && (
+        {add && !count && (
           <button className="empty" onClick={add} disabled={busy}>
             {busy
               ? "Loading photos…"
@@ -171,7 +221,7 @@ export function Preview({ add, busy }: { add: () => void; busy: boolean }) {
           </button>
         )}
       </div>
-      <footer inert={!photos.length}>
+      <footer inert={!!add && !count}>
         <input
           aria-label="Timeline"
           type="range"
@@ -191,17 +241,13 @@ export function Preview({ add, busy }: { add: () => void; busy: boolean }) {
           >
             {playing ? <Pause fill="black" /> : <Play fill="black" />}
           </button>
-          <button
-            title="Loop"
-            aria-pressed={timing.loop}
-            onClick={() =>
-              update({ timing: { ...timing, loop: !timing.loop } })
-            }
-          >
+          <button title="Loop" aria-pressed={loop} onClick={toggleLoop}>
             <Repeat />
           </button>
           <output ref={time} />
-          <small>{photos.length} photos</small>
+          <small>
+            {count} {add ? "photos" : "memories"}
+          </small>
           <button
             title={large ? "Exit expanded view" : "Expand preview"}
             aria-label={large ? "Exit fullscreen" : "Fullscreen"}

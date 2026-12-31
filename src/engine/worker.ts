@@ -1,7 +1,23 @@
 import { currentSound, type Detection } from "./audio.ts";
 import { useProject } from "../store.ts";
 export function analyze(id: number, status: (message: string) => void) {
-  const buffer = currentSound()!.buffer;
+  return analyzeBuffer(currentSound()!.buffer, status, (patch) => {
+    const { audio, timing } = useProject.getState();
+    if (audio?.id === id)
+      useProject.setState({
+        audio: { ...audio, ...patch },
+        timing:
+          patch.detected && audio.auto
+            ? { ...timing, bpm: patch.detected.bpm }
+            : timing,
+      });
+  });
+}
+export function analyzeBuffer(
+  buffer: AudioBuffer,
+  status: (s: string) => void,
+  update: (patch: { peaks?: Float32Array; detected?: Detection }) => void,
+) {
   const worker = new Worker(new URL("./detect.worker.ts", import.meta.url), {
     type: "module",
   });
@@ -23,11 +39,9 @@ export function analyze(id: number, status: (message: string) => void) {
     status("Analysis failed. Set BPM manually.");
   };
   worker.onmessage = ({ data }) => {
-    const { audio, timing } = useProject.getState();
-    if (!audio || audio.id !== id) return worker.terminate();
     if (data.next) return send(data.next);
     if (data.peaks) {
-      useProject.setState({ audio: { ...audio, peaks: data.peaks } });
+      update({ peaks: data.peaks });
       status("Matching beats…");
       return;
     }
@@ -37,10 +51,7 @@ export function analyze(id: number, status: (message: string) => void) {
       status("No steady pulse found. Set BPM manually.");
       return;
     }
-    useProject.setState({
-      audio: { ...audio, detected },
-      timing: audio.auto ? { ...timing, bpm: detected.bpm } : timing,
-    });
+    update({ detected });
     status("");
   };
   send(0);

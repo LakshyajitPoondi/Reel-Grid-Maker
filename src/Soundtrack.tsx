@@ -41,7 +41,7 @@ export function Soundtrack() {
     return () => {
       window.removeEventListener("audio-drop", drop);
       transport.removeEventListener("blocked", blocked);
-      removeTrack();
+      // Playback detaches its sources on navigation. Keep the Grid project audio.
     };
   }, []);
   useEffect(() => {

@@ -40,7 +40,8 @@ function seek(index: number, extra = 0) {
     }),
   );
 }
-function App() {
+let gridInitialized = false;
+function GridTransitions() {
   const [advanced, mode] = useState(false),
     [panel, show] = useState("Inspector");
   const photos = useProject((s) => s.photos);
@@ -55,10 +56,15 @@ function App() {
     replace = useRef<number | null>(null);
   const demo = photos.length > 0 && photos.every((p) => !p.file);
   useEffect(() => {
+    if (gridInitialized) {
+      setBusy(false);
+      return;
+    }
     let active = true;
     samples()
       .then((photos) => {
         if (active) {
+          gridInitialized = true;
           useProject.setState({ photos });
           seek(0, 0.56);
         } else photos.forEach((p) => p.bitmap.close());
@@ -149,6 +155,7 @@ function App() {
       <header>
         <div>
           <h1>Grid Studio</h1>
+          <TemplatePicker />
           {!advanced && (
             <>
               <p>
@@ -396,6 +403,103 @@ function App() {
         />
       )}
     </div>
+  );
+}
+const templates = {
+  grid: { label: "Grid Reel Maker", Editor: GridTransitions },
+  "year-recap": {
+    label: "Year Recap",
+    Editor: lazy(() => import("./recap/Editor")),
+  },
+};
+function route(): keyof typeof templates | "library" {
+  const id = location.hash.slice(1) || location.pathname.split("/")[1];
+  return id === "year-recap" || id === "grid" ? id : "library";
+}
+function navigate(path: string) {
+  history.pushState(null, "", path);
+  window.dispatchEvent(new Event("popstate"));
+}
+function TemplatePicker() {
+  return (
+    <nav className="picker">
+      <button onClick={() => navigate("/")}>Templates</button>
+      <select
+        aria-label="Template"
+        value={route()}
+        onChange={(e) => navigate("/" + e.target.value)}
+      >
+        {Object.entries(templates).map(([id, item]) => (
+          <option value={id} key={id}>
+            {item.label}
+          </option>
+        ))}
+      </select>
+    </nav>
+  );
+}
+function Library() {
+  return (
+    <div className="catalog">
+      <header>
+        <img src="/grid.svg" width="32" alt="" />
+        Grid Studio
+      </header>
+      <h1>Choose a template</h1>
+      <div className="catalogItems">
+        {Object.entries(templates).map(([id, item]) => (
+          <article key={id}>
+            <div className={"sample " + id} aria-hidden>
+              {Array.from({ length: 6 }, (_, i) => (
+                <i
+                  key={i}
+                  style={{
+                    backgroundPosition:
+                      (i % 3) * 50 + "% " + Math.floor(i / 3) * 100 + "%",
+                  }}
+                />
+              ))}
+              {id === "year-recap" && <strong>2026</strong>}
+            </div>
+            <h2>{item.label}</h2>
+            <p>
+              {id === "grid"
+                ? "Turn photos into a reel with moving tiles and beat-matched transitions."
+                : "Fly through floating photos and clips, then cut to a closing montage."}
+            </p>
+            <button className="primary" onClick={() => navigate("/" + id)}>
+              Open Editor
+            </button>
+          </article>
+        ))}
+      </div>
+      <small>
+        <LockKeyhole />
+        Your media stays on this device.
+      </small>
+    </div>
+  );
+}
+function App() {
+  const [current, select] = useState(route);
+  useEffect(() => {
+    const change = () => {
+      select(route());
+      window.scrollTo(0, 0);
+    };
+    window.addEventListener("hashchange", change);
+    window.addEventListener("popstate", change);
+    return () => {
+      window.removeEventListener("popstate", change);
+      window.removeEventListener("hashchange", change);
+    };
+  }, []);
+  if (current === "library") return <Library />;
+  const { Editor } = templates[current];
+  return (
+    <Suspense fallback={<p>Loading editor…</p>}>
+      <Editor picker={<TemplatePicker />} />
+    </Suspense>
   );
 }
 createRoot(document.getElementById("root")!).render(<App />);

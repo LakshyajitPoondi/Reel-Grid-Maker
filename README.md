@@ -1,6 +1,14 @@
 # Grid Studio
 
-A local-only photo-grid reel editor. Chrome or Edge is recommended for H.264/AAC export. No media uploads or backend are required.
+Grid Studio runs locally in the browser. Open the template library at `/`, Grid Reel Maker at `/grid`, or Year Recap at `/year-recap`. Use Templates or the editor picker to switch projects without losing edits. Reloading the page clears in-memory work.
+
+## Year Recap
+
+Choose a hero shot, import 10–40 photos or clips and pick Memory Orbit, Memory Tunnel, Editor's Recap or Nostalgia. The first batch replaces the demo memories. Choose a thumbnail to frame it or trim its clip. The optional soundtrack controls beat detection and provides the only exported audio. Background sound is a preview aid. Choose Landscape in 9:16 for a vertical reel with black bands.
+
+Use Advanced Editor for the camera, card layout, timeline, montage and detailed export settings. Drag a boundary above the waveform to change phase lengths. Select a cut to seek to it. Use Ctrl+Z and Ctrl+Y or the toolbar to undo and redo. Export ranges are separate from preview loops.
+
+Use a recent Chrome or Edge over localhost or HTTPS. Run `pnpm test:recap` for playback, then `pnpm build` and `pnpm test:recap-export` for the encoder and production UI. The tests require Playwright Core, Chrome, FFmpeg and FFprobe. The app itself uses local browser codecs. See [verification notes](RECAP-VERIFICATION.md).
 
 ## Grid Engine 2.0
 

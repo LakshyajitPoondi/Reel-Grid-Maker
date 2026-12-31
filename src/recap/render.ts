@@ -1,0 +1,517 @@
+import { grainLayer } from "../engine/grain.ts";
+import {
+  arrange,
+  phase,
+  montagePlan,
+  cameraAt,
+  project,
+  smooth,
+  type YearRecapProject,
+} from "./scene.ts";
+import { sourceTime, type Memory } from "./media.ts";
+import { PreviewPool, exactFrame, type Request } from "./frames.ts";
+type Target = HTMLCanvasElement | OffscreenCanvas;
+type Context = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
+const layouts = new WeakMap<YearRecapProject, ReturnType<typeof arrange>>();
+const backgrounds = new WeakMap<
+  Target,
+  { key: string; source: ImageBitmap; image: OffscreenCanvas }
+>();
+
+const schedules = new WeakMap<
+  YearRecapProject,
+  ReturnType<typeof montagePlan>
+>();
+function cuts(p: YearRecapProject) {
+  if (!schedules.has(p)) schedules.set(p, montagePlan(p));
+  return schedules.get(p)!;
+}
+const approach = (p: YearRecapProject) => Math.max(p.flight, p.drop - 0.85);
+function background(
+  ctx: Context,
+  p: YearRecapProject,
+  t: number,
+  target: Target,
+  bitmap?: ImageBitmap,
+) {
+  const { width: w, height: h } = target;
+  ctx.fillStyle = "black";
+  ctx.fillRect(0, 0, w, h);
+  if (!p.hero || !bitmap) return;
+  const key = [p.hero.id, w, h, p.blur, p.brightness].join("/");
+  let cached = backgrounds.get(target);
+  if (!cached || cached.key !== key || cached.source !== bitmap) {
+    const factor = Math.min(
+      1,
+      (1.5 * Math.max(w, h)) / Math.max(bitmap.width, bitmap.height),
+    );
+    const width = Math.max(1, Math.round(bitmap.width * factor)),
+      height = Math.max(1, Math.round(bitmap.height * factor));
+    const image =
+      cached?.image.width === width && cached.image.height === height
+        ? cached.image
+        : new OffscreenCanvas(width, height);
+    const layer = image.getContext("2d")!;
+    layer.clearRect(0, 0, width, height);
+    layer.filter =
+      "brightness(" +
+      p.brightness +
+      ") blur(" +
+      (p.blur * Math.min(image.width, image.height)) / 1080 +
+      "px)";
+    layer.drawImage(bitmap, 0, 0, image.width, image.height);
+    cached = { key, image, source: bitmap };
+    backgrounds.set(target, cached);
+  }
+  const { image } = cached;
+  const progress = smooth(t / p.duration);
+  const push = p.push * (p.mode === "Cinematic push-in" ? 2.6 : 1);
+  const scale =
+    (p.crop === "Cover" ? Math.max : Math.min)(
+      w / image.width,
+      h / image.height,
+    ) *
+    p.zoom *
+    (1 + push * (p.mode === "Reverse flight" ? 1 - progress : progress));
+  const dw = image.width * scale,
+    dh = image.height * scale;
+  ctx.globalAlpha = (1 - p.dim) * (0.75 + 0.25 * smooth(t / p.build));
+  ctx.drawImage(image, (w - dw) * p.x, (h - dh) * p.y, dw, dh);
+  ctx.globalAlpha = 1;
+}
+
+export function visibleCards(
+  p: YearRecapProject,
+  time: number,
+  w: number,
+  h: number,
+) {
+  const camera = cameraAt(p, time);
+  let planes = layouts.get(p);
+  if (!planes) {
+    planes = arrange(p);
+    layouts.set(p, planes);
+  }
+  const cards = [];
+  const start = approach(p);
+  const target =
+    p.transition === "Camera through memory" && time >= start && time < p.drop
+      ? cuts(p)[0]?.ids[0]
+      : undefined;
+  let approachAmount = 0;
+  if (target !== undefined) {
+    // Dolly the sensor toward a fixed gate in world space. At depth 1 its
+    // projected aperture matches the full-frame crop exactly.
+    const anchor = cameraAt(p, start).position;
+    const u = (approachAmount = smooth((time - start) / (p.drop - start)));
+    const position = { x: anchor.x + 0.7, y: anchor.y - 0.45, z: anchor.z + 5 };
+    for (const axis of ["x", "y", "z"] as const)
+      camera.position[axis] +=
+        u * (position[axis] - (axis === "z" ? 1 : 0) - camera.position[axis]);
+    const unit = (2 * Math.tan((camera.fov * Math.PI) / 360)) / Math.min(w, h);
+    const box = project(
+      {
+        position,
+        width: w * unit,
+        height: h * unit,
+        roll: 0,
+        spawnTime: start,
+        mediaId: target,
+        revealDuration: 0.12,
+      },
+      camera,
+      w,
+      h,
+    );
+    if (box)
+      cards.push({
+        ...box,
+        opacity: smooth(u * 6),
+        flash: 0,
+        mediaId: target,
+        spawn: start,
+        gate: true,
+      });
+  }
+
+  for (const plane of planes) {
+    const age = time - plane.spawnTime;
+    if (age < 0) continue;
+    const box = project(plane, camera, w, h);
+    if (!box) continue;
+    const reveal = smooth(age / plane.revealDuration);
+    const visibility =
+      smooth((camera.far - box.depth) / 2.5) *
+      (p.exit === "Fade" ? smooth((box.depth - camera.near) / 1.6) : 1);
+    const opacity =
+      (1 - smooth(approachAmount)) *
+      p.opacity *
+      visibility *
+      (p.entrance === "Hard pop" ||
+      (p.entrance === "Photographic flash" && !p.reduced && p.reveal < 0.7)
+        ? 1
+        : reveal);
+    if (opacity < 0.001) continue;
+    const scale = p.entrance === "Scale reveal" ? 0.55 + 0.45 * reveal : 1;
+    const flash =
+      p.entrance === "Photographic flash"
+        ? (p.reduced ? 0 : p.reveal >= 0.7 ? 0.09 : 0.2) *
+          (1 - smooth(age / Math.min(0.17, plane.revealDuration)))
+        : 0;
+    cards.push({
+      ...box,
+      gate: false,
+      width: box.width * scale,
+      height: box.height * scale,
+      opacity,
+      flash,
+      mediaId: plane.mediaId,
+      spawn: plane.spawnTime,
+    });
+  }
+  const visible = cards.sort((a, b) => b.depth - a.depth);
+  const gate = visible.find((c) => c.gate);
+  const nearest = visible.slice(-p.maxVisible);
+  if (gate && !nearest.includes(gate)) return [gate, ...nearest.slice(1)];
+  return nearest;
+}
+
+function title(
+  ctx: Context,
+  p: YearRecapProject,
+  t: number,
+  w: number,
+  h: number,
+) {
+  if (!p.visible) return;
+  const closing = phase(p, t) === "Montage",
+    ending = t >= p.end;
+  if (
+    (closing && !p.bigTitle) ||
+    (ending && !["Year title", "Year change"].includes(p.ending))
+  )
+    return;
+  const fade =
+    smooth((t - p.titleIn) / Math.min(1, p.build)) *
+    (ending
+      ? smooth((t - p.end) / 0.25)
+      : 1 - smooth((t - p.end + p.titleOut) / p.titleOut));
+  const grow =
+    p.montage && p.bigTitle && !ending ? smooth((t - p.drop + 0.12) / 0.27) : 0;
+  const size =
+    ((Math.min(w, h) * p.fontSize) / 100) * (0.88 + 0.12 * fade + grow * 1.35);
+  const text = ending && p.ending === "Year change" ? p.outro : p.title;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = p.color;
+  ctx.globalAlpha = p.textOpacity * fade;
+  ctx.shadowColor = "#0007";
+  ctx.shadowBlur = size * 0.14;
+  ctx.font =
+    (closing ? 850 : p.weight) + " " + size + "px " + p.font + ", sans-serif";
+  ctx.letterSpacing = p.spacing * size + "px";
+  ctx.fillText(
+    p.characters
+      ? Array.from(text)
+          .slice(0, Math.ceil(text.length * fade))
+          .join("")
+      : text,
+    w * p.titleX,
+    h * p.titleY,
+    w * 0.9,
+  );
+  if (p.subtitle) {
+    ctx.font = "500 " + size * 0.21 + "px " + p.font + ", sans-serif";
+    ctx.letterSpacing = size * 0.025 + "px";
+    ctx.fillText(p.subtitle, w * p.titleX, h * p.titleY + size * 0.64, w * 0.9);
+  }
+}
+
+const inner = new WeakMap<Target, OffscreenCanvas>();
+export async function renderYearRecapFrame(
+  p: YearRecapProject,
+  time: number,
+  target: Target,
+  quality: "preview" | "export" = "preview",
+  pool?: PreviewPool,
+  playing = false,
+  signal = new AbortController().signal,
+  fetchFrame?: (r: Request) => Promise<ImageBitmap>,
+) {
+  const ctx = target.getContext("2d") as Context;
+  const { width: w, height: h } = target;
+  if (p.framed && h > w) {
+    let scene = inner.get(target);
+    if (!scene || scene.width !== w) {
+      scene = new OffscreenCanvas(w, Math.round((w * 9) / 16));
+      inner.set(target, scene);
+    }
+    await renderYearRecapFrame(
+      p,
+      time,
+      scene,
+      quality,
+      pool,
+      playing,
+      signal,
+      fetchFrame,
+    );
+    ctx.fillStyle = "black";
+    ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(scene, 0, (h - scene.height) / 2);
+    return;
+  }
+  const ending = time >= p.end,
+    loop = ending && p.ending === "Seamless loop";
+  const plan = cuts(p);
+  const index = ending
+    ? -1
+    : plan.reduce((i, c, j) => (c.time <= time ? j : i), -1);
+  const active = plan[index];
+  const style = index === 0 ? p.transition : p.accent;
+  const mix =
+    active && style === "Crossfade"
+      ? smooth(
+          (time - active.time) /
+            Math.min(
+              0.14,
+              ((plan[index + 1]?.time ?? p.end) - active.time) * 0.65,
+            ),
+        )
+      : 1;
+  const scene = !ending && (!active || (!index && mix < 1));
+  const cards = scene ? visibleCards(p, time, w, h) : [];
+  const resolve = p.montage ? 1 : 1 - smooth((time - p.end + 0.55) / 0.55);
+  const requests: Request[] = [];
+  function need(media: Memory, spawn: number, size: number, priority: number) {
+    const key =
+      media.id +
+      "/" +
+      (media.clip?.behavior === "Freeze"
+        ? "freeze"
+        : ending && spawn === time
+          ? "still"
+          : spawn);
+    if (media.clip || (fetchFrame && media.file))
+      requests.push({
+        media,
+        key,
+        time: media.clip ? sourceTime(media.clip, time - spawn) : 0,
+        edge: fetchFrame
+          ? Math.min(
+              4096,
+              Math.ceil(
+                (size * (media === p.hero ? p.zoom * 1.5 : media.zoom * 1.8)) /
+                  256,
+              ) * 256,
+            )
+          : size > 480
+            ? 960
+            : size > 200
+              ? 480
+              : 240,
+        priority,
+      });
+    return key;
+  }
+  const heroKey =
+    p.hero && (scene || ending)
+      ? need(p.hero, loop ? time : 0, Math.max(w, h), 5)
+      : "";
+  function panels(ids: number[], spawn: number, alpha: number) {
+    const n = ids.length;
+    return ids.map((id, i) => {
+      const media = p.photos[id],
+        a = w >= h ? w / n : w,
+        b = w >= h ? h : h / n;
+      return {
+        x: w >= h ? a * i : 0,
+        y: w >= h ? 0 : b * i,
+        a,
+        b,
+        media,
+        alpha,
+        key: need(media, spawn, Math.max(a, b), 5),
+      };
+    });
+  }
+  function shot(i: number, alpha: number) {
+    return panels(
+      plan[i].ids,
+      !i && p.transition === "Camera through memory"
+        ? approach(p)
+        : plan[i].time,
+      alpha,
+    );
+  }
+  const layers = active
+    ? [...(index > 0 && mix < 1 ? shot(index - 1, 1) : []), ...shot(index, mix)]
+    : ending && p.ending === "Hold memory" && p.photos.length
+      ? panels([Math.min(p.last, p.photos.length) - 1], time, 1)
+      : [];
+  if (pool && playing && quality === "preview") {
+    if (active && p.hero && p.end - time < 0.16)
+      need(p.hero, p.ending === "Seamless loop" ? p.end : 0, w, 2);
+    const upcoming = plan[index + 1];
+    if (!ending && upcoming && upcoming.time - time < 0.15) shot(index + 1, 0);
+    if (scene)
+      for (const c of visibleCards(p, time + 0.12, w, h))
+        if (c.spawn > time) need(p.photos[c.mediaId], c.spawn, c.width, -1);
+  }
+
+  const keys = cards.map((c) =>
+    need(
+      p.photos[c.mediaId],
+      c.spawn,
+      Math.max(c.width, c.height),
+      c.gate ? 6 : Math.min(2, c.width / w + c.height / h) + 1 / c.depth,
+    ),
+  );
+  // Resolve in paint order. Only one decoded layer is owned by the compositor.
+  let owned: ImageBitmap | undefined;
+  const previewing = quality === "preview" ? pool : undefined;
+  if (previewing) previewing.update(requests, playing);
+  const source = (m: Memory, key: string) =>
+    previewing?.cache.get(key)?.bitmap ?? m.bitmap;
+  async function read(m: Memory, key: string) {
+    owned?.close();
+    owned = undefined;
+    const request = requests.find((r) => r.key === key);
+    if (!request) return m.bitmap;
+    owned = await (fetchFrame
+      ? fetchFrame(request)
+      : exactFrame(request, signal));
+    signal.throwIfAborted();
+    return owned;
+  }
+  ctx.save();
+  try {
+    ctx.resetTransform();
+    background(
+      ctx,
+      p,
+      loop ? 0 : time,
+      target,
+      heroKey && p.hero
+        ? previewing
+          ? source(p.hero, heroKey)
+          : await read(p.hero, heroKey)
+        : undefined,
+    );
+    for (const [index, card] of cards.entries()) {
+      const {
+        width: a,
+        height: b,
+        x,
+        y,
+        angle,
+        opacity,
+        flash,
+        mediaId,
+      } = card;
+      const image = previewing
+        ? source(p.photos[mediaId], keys[index])
+        : await read(p.photos[mediaId], keys[index]);
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+      ctx.globalAlpha = opacity * resolve;
+      ctx.beginPath();
+      ctx.roundRect(
+        -a / 2,
+        -b / 2,
+        a,
+        b,
+        card.gate ? 0 : (Math.min(a, b) * p.radius) / 100,
+      );
+      if (p.shadow) {
+        ctx.shadowColor = "rgba(0,0,0,.48)";
+        ctx.shadowBlur = Math.min(a, b) * 0.1;
+        ctx.shadowOffsetY = b * 0.035;
+        ctx.fillStyle = "#000";
+        ctx.globalAlpha *= 0.45;
+        ctx.fill();
+        ctx.globalAlpha = opacity * resolve;
+        ctx.shadowColor = "transparent";
+      }
+      ctx.clip();
+      const media = p.photos[mediaId];
+      const fit = Math.max(a / image.width, b / image.height) * media.zoom;
+      const sw = a / fit,
+        sh = b / fit;
+      ctx.drawImage(
+        image,
+        (image.width - sw) * media.x,
+        (image.height - sh) * media.y,
+        sw,
+        sh,
+        -a / 2,
+        -b / 2,
+        a,
+        b,
+      );
+      if (flash) {
+        ctx.fillStyle = "rgba(255,255,255," + flash + ")";
+        ctx.fill();
+      }
+      if (p.border && !card.gate) {
+        ctx.lineWidth = Math.min(a, b) * 0.025;
+        ctx.strokeStyle = "rgba(255,255,255," + p.borderOpacity + ")";
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    for (const { x, y, a, b, key, media, alpha } of layers) {
+      const frame = previewing ? source(media, key) : await read(media, key);
+      const s = Math.min(frame.width / a, frame.height / b) / media.zoom;
+      ctx.globalAlpha = alpha;
+      ctx.drawImage(
+        frame,
+        (frame.width - s * a) * media.x,
+        (frame.height - s * b) * media.y,
+        s * a,
+        s * b,
+        x,
+        y,
+        a,
+        b,
+      );
+    }
+    if (
+      active &&
+      style === "Flash" &&
+      !p.reduced &&
+      (!index ||
+        (index % 4 === 0 && active.time - plan[index - 4].time >= 0.45))
+    ) {
+      ctx.globalAlpha = 0.36 * (1 - smooth((time - active.time) / 0.15));
+      ctx.fillStyle = "white";
+      ctx.fillRect(0, 0, w, h);
+    }
+    if (ending && p.ending === "Fade to black") {
+      ctx.globalAlpha = smooth((time - p.end) / (p.duration - p.end));
+      ctx.fillStyle = "black";
+      ctx.fillRect(0, 0, w, h);
+    }
+    ctx.globalAlpha = 1;
+    if (p.vignette) {
+      const gradient = ctx.createRadialGradient(
+        w / 2,
+        h / 2,
+        0,
+        w / 2,
+        h / 2,
+        Math.hypot(w, h) / 2,
+      );
+      gradient.addColorStop(0.35, "transparent");
+      gradient.addColorStop(1, "rgba(0,0,0," + p.vignette + ")");
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, w, h);
+    }
+    title(ctx, p, time, w, h);
+  } finally {
+    ctx.restore();
+    owned?.close();
+  }
+  grainLayer(ctx, p.grain)?.(loop ? 0 : time);
+}

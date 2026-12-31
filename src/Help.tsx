@@ -2,6 +2,29 @@ import { CircleHelp } from "lucide-react";
 import { useEffect } from "react";
 
 const notes: Record<string, string> = {
+  "Perspective camera":
+    "The camera moves between fixed planes. Near memories grow and cross the frame faster than distant ones.",
+  "Camera speed":
+    "Increase the distance travelled during the flight to pass more cards.",
+  "Depth range": "A longer range brings distant layers into view sooner.",
+  "Field of view (°)":
+    "A wide lens shows more surrounding memories. A narrow lens enlarges nearby details.",
+  "Memory density":
+    "Choose how many of your ordered memories appear during flight.",
+  "Central exclusion":
+    "Increase the radius around the optical axis to leave space for a face or title.",
+  "Overlap allowance":
+    "Reduce the card size budget in crowded layers to reveal more of each image.",
+  "Hero background":
+    "Choose a steady, wide shot with the main subject near the centre.",
+  "Beat drop (s)": "Place the first montage cut at the musical drop.",
+  "Montage start (s)": "Line up the first rapid cut with the musical drop.",
+  "Card entrance":
+    "Photographic flash briefly lights each card like a camera shutter. Choose Fade for softer motion.",
+  "Closing montage":
+    "Switch from floating cards to beat-matched full-screen or split-screen cuts.",
+  "Export framing":
+    "Centre the landscape scene in a vertical reel with black bands. Viewer controls never appear in exports.",
   Standard:
     "Fit the viewer to the frame for a closer look at your chosen format.",
   Phone: "Check the full composition on a tall 9:19.5 phone screen.",

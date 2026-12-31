@@ -12,7 +12,7 @@ const b = await chromium.launch({
 try {
   const p = await b.newPage({ viewport: { width: 1360, height: 840 } });
   p.setDefaultTimeout(7000);
-  await p.goto(server.resolvedUrls.local[0]);
+  await p.goto(server.resolvedUrls.local[0] + "grid");
   await p.locator(".thumb").first().waitFor();
   const label = (name) => p.getByLabel(name, { exact: true });
   const button = (name) => p.getByRole("button", { name, exact: true }).click();

@@ -1,3 +1,4 @@
+import type { YearRecapProject } from "./recap/scene";
 import { Help } from "./Help";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { createPortal } from "react-dom";
@@ -24,16 +25,26 @@ function download(url: string, name: string) {
   link.click();
 }
 export default function Export({
+  recap,
   advanced = false,
   close,
 }: {
+  recap?: YearRecapProject;
   advanced?: boolean;
   close: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null),
     controller = useRef<AbortController | null>(null);
-  const p = useProject(),
-    total = timing(p).total;
+  const grid = useProject(),
+    p = recap
+      ? {
+          ...recap,
+          format: recap.framed ? ("9:16" as const) : recap.format,
+          output: { fps: recap.fps },
+          grain: { enabled: true, ...recap.grain },
+        }
+      : grid,
+    total = recap?.duration ?? timing(grid).total;
   const [resolution, setResolution] = useState(1080),
     [custom, setCustom] = useState(size(p.format, 1080)),
     [fps, setFps] = useState(p.output.fps),
@@ -45,7 +56,9 @@ export default function Export({
     [range, setRange] = useState(false),
     [from, setFrom] = useState("0"),
     [to, setTo] = useState(String(total)),
-    [name, setName] = useState("Grid-Studio-" + p.format.replace(":", "x"));
+    [name, setName] = useState(
+      (recap ? "Year-Recap-" : "Grid-Studio-") + p.format.replace(":", "x"),
+    );
   const [support, setSupport] = useState("Checking support…"),
     [sizes, setSizes] = useState<number[]>([]),
     [message, setMessage] = useState(""),
@@ -114,6 +127,8 @@ export default function Export({
     let active = true;
     setSupport("Checking support…");
     async function check() {
+      if (!("download" in document.createElement("a")))
+        throw Error("Local download unavailable in this browser.");
       const allowed = await Promise.all(
         presets.map(async (n) => {
           const [width, height] = size(p.format, n);
@@ -140,7 +155,7 @@ export default function Export({
         );
       await probe(settings);
       if (include && p.audio) {
-        const buffer = currentSound()?.buffer;
+        const buffer = recap ? recap.sound?.buffer : currentSound()?.buffer;
         if (!buffer)
           throw Error("Reload the soundtrack or uncheck Include audio.");
         const { length } = region(settings, p.audio, buffer.sampleRate);
@@ -181,9 +196,13 @@ export default function Export({
     setNow(begin);
     const progress = (stage: string, done: number) =>
       setJob({ stage, done, begin, count });
-    progress(include ? "Preparing audio" : "Preparing photos", 0);
+    progress(include ? "Preparing audio" : "Preparing media", 0);
     try {
-      const blob = await run(p, settings, control.signal, progress);
+      const blob = recap
+        ? await (
+            await import("./recap/export")
+          ).exportRecap(recap, settings, control.signal, progress)
+        : await run(grid, settings, control.signal, progress);
       control.signal.throwIfAborted();
       const url = URL.createObjectURL(blob);
       const filename =
@@ -328,7 +347,11 @@ export default function Export({
                 onChange={(e) => {
                   const fps = +e.target.value;
                   setFps(fps);
-                  update({ output: { ...p.output, fps } });
+                  if (!recap) update({ output: { ...grid.output, fps } });
+                  else
+                    void import("./recap/player").then(({ useRecap }) =>
+                      useRecap.setState({ fps }),
+                    );
                 }}
               >
                 {rates.map((n) => (
@@ -434,6 +457,12 @@ export default function Export({
             <p>
               {(count / fps).toFixed(2)} s · Estimated {estimate.toFixed(1)} MB
             </p>
+          )}
+          {recap?.heroSound && (
+            <small>
+              Background audio is preview only. Only the soundtrack can be
+              exported.
+            </small>
           )}
           <small>Photos, music and video stay on this device.</small>
           <div className="row">

@@ -2,7 +2,7 @@ import type { Photo } from "../project.ts";
 import { features } from "./colour.ts";
 import { detectBorder } from "./borders.ts";
 let serial = 0;
-function photo(bitmap: ImageBitmap, name: string, file?: File): Photo {
+export function photo(bitmap: ImageBitmap, name: string, file?: File): Photo {
   const thumb = new OffscreenCanvas(160, 160);
   const ctx = thumb.getContext("2d", { willReadFrequently: true })!;
   const size = Math.min(bitmap.width, bitmap.height);
@@ -40,7 +40,7 @@ function photo(bitmap: ImageBitmap, name: string, file?: File): Photo {
     zoom: 1,
   };
 }
-export async function load(files: File[]) {
+export async function load(files: File[], maxEdge = 1920) {
   const photos: Photo[] = [];
   try {
     for (const file of files) {
@@ -53,7 +53,7 @@ export async function load(files: File[]) {
         await img.decode();
         const scale = Math.min(
           1,
-          1920 / Math.max(img.naturalWidth, img.naturalHeight),
+          maxEdge / Math.max(img.naturalWidth, img.naturalHeight),
         );
         const bitmap = await createImageBitmap(img, {
           resizeWidth: Math.max(1, Math.round(img.naturalWidth * scale)),
@@ -61,7 +61,12 @@ export async function load(files: File[]) {
           resizeQuality: "high",
         });
         try {
-          photos.push(photo(bitmap, file.name, file));
+          photos.push(
+            Object.assign(photo(bitmap, file.name, file), {
+              width: img.naturalWidth,
+              height: img.naturalHeight,
+            }),
+          );
         } catch (error) {
           bitmap.close();
           throw error;

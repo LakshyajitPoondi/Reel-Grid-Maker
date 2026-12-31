@@ -21,7 +21,7 @@ try {
   page.on("response", r => { if (r.status() >= 400) errors.push(r.status() + " " + r.url()); });
   page.on("console", m => { if (m.type() === "error") errors.push(m.text()); });
   page.setDefaultTimeout(30000);
-  const response = await page.goto(origin);
+  const response = await page.goto(origin + "grid");
   assert.equal(response.status(), 200);
   await page.locator(".photos img").first().waitFor();
   await page.reload();
