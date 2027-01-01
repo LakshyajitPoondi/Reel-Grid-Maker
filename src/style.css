@@ -756,10 +756,9 @@ input[type="checkbox"]:before {
   border-radius: 50%;
 }
 :is(.studio, .quick, dialog) input[type="checkbox"]:checked {
-  background: white;
+  background: #858585;
 }
 input[type="checkbox"]:checked:before {
-  background: black;
   transform: translateX(14px);
 }
 details {

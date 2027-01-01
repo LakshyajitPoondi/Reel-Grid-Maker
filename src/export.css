@@ -64,9 +64,6 @@
 .export .include input[type="checkbox"]:checked {
   background: #30b657;
 }
-.export .include input[type="checkbox"]:before {
-  background: #fff;
-}
 
 .export input:not([type="checkbox"]) {
   width: 100%;
