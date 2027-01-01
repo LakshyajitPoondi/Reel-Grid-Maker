@@ -858,29 +858,25 @@ function Workspace() {
         >
           {busy ? "Loading…" : "Import"}
         </button>
-        {(ready || advanced) && (
-          <>
-            <button
-              disabled={busy || photos.length < 2}
-              onClick={() => {
-                const sorted = colourSort(photos);
-                // Spread both shapes through the flight when only it has both.
-                change(project.wideOnly ? mixShapes(sorted) : sorted);
-              }}
-            >
-              Auto arrange
-            </button>
-            <button
-              disabled={busy || photos.length < 2}
-              onClick={() => change(shuffle(photos))}
-            >
-              Shuffle
-            </button>
-            <button disabled={busy} onClick={() => change([])}>
-              Remove all
-            </button>
-          </>
-        )}
+        <button
+          disabled={busy || photos.length < 2}
+          onClick={() => {
+            const sorted = colourSort(photos);
+            // Spread both shapes through the flight when only it has both.
+            change(project.wideOnly ? mixShapes(sorted) : sorted);
+          }}
+        >
+          Auto arrange
+        </button>
+        <button
+          disabled={busy || photos.length < 2}
+          onClick={() => change(shuffle(photos))}
+        >
+          Shuffle
+        </button>
+        <button disabled={busy || !photos.length} onClick={() => change([])}>
+          Remove all
+        </button>
       </div>
       {project.montage && project.wideOnly && !wide && photos.length > 0 && (
         <p role="alert">
@@ -1059,16 +1055,14 @@ function Workspace() {
             {stage === "Import" && (
               <>
                 {memories}
-                {(ready || project.audio) && (
-                  <section className="sound">
-                    <h2>Soundtrack</h2>
-                    <p>
-                      New memories and montage cuts land on the beat of your
-                      track.
-                    </p>
-                    <Music />
-                  </section>
-                )}
+                <section className="sound">
+                  <h2>Soundtrack</h2>
+                  <p>
+                    New memories and montage cuts land on the beat of your
+                    track.
+                  </p>
+                  <Music />
+                </section>
                 <button
                   className={"next" + (ready ? " primary" : "")}
                   disabled={busy || !photos.length}

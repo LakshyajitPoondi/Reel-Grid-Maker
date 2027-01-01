@@ -19,9 +19,14 @@ try {
   const tab = (name) => page.getByRole("tab", { name, exact: true });
   const selected = () => page.locator('[role=tab][aria-selected="true"]');
   const button = (name) => page.getByRole("button", { name, exact: true });
-  // Arranging and the soundtrack wait for your own photos.
-  assert.equal(await button("Shuffle").count(), 0);
-  assert.equal(await button("Import soundtrack").count(), 0);
+  // Arranging and the soundtrack are there from the start, samples included.
+  for (const name of [
+    "Auto arrange",
+    "Shuffle",
+    "Remove all",
+    "Import soundtrack",
+  ])
+    assert.ok(await button(name).isVisible(), name);
   await page.evaluate(async () => {
     const data = new DataTransfer();
     for (let i = 0; i < 6; i++) {
@@ -39,8 +44,9 @@ try {
         new DragEvent("drop", { dataTransfer: data, bubbles: true }),
       );
   });
-  await button("Shuffle").waitFor();
-  await button("Import soundtrack").waitFor();
+  await page.waitForFunction(
+    () => document.querySelectorAll(".thumb").length === 6,
+  );
   for (const width of [320, 390, 768, 1024, 1360]) {
     await page.setViewportSize({ width, height: 900 });
     const tools = await page
@@ -97,8 +103,12 @@ try {
   // Every setting is on the page, with no dialog.
   assert.equal(await page.locator("dialog").count(), 0);
   await page.getByLabel("Filename", { exact: true }).fill("mine");
-  await page.getByRole("combobox", { name: "Format", exact: true }).selectOption("WebM");
-  await page.getByRole("combobox", { name: "Resolution", exact: true }).selectOption("720");
+  await page
+    .getByRole("combobox", { name: "Format", exact: true })
+    .selectOption("WebM");
+  await page
+    .getByRole("combobox", { name: "Resolution", exact: true })
+    .selectOption("720");
   const download = page.waitForEvent("download", { timeout: 60000 });
   await button("Export WebM").click();
   // The render carries on while another tab is open.

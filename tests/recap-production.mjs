@@ -82,17 +82,7 @@ try {
   await tab("Export");
   await field("Export framing").selectOption("1");
   await tab("Import");
-  // With only samples loaded, a dropped track reveals the soundtrack card.
-  await p.evaluate(async (data) => {
-    const bytes = await (await fetch("data:audio/wav;base64," + data)).blob();
-    const dropped = new DataTransfer();
-    dropped.items.add(new File([bytes], "pulse.wav", { type: "audio/wav" }));
-    document
-      .querySelector(".recap")
-      .dispatchEvent(
-        new DragEvent("drop", { dataTransfer: dropped, bubbles: true }),
-      );
-  }, wav(120).buffer.toString("base64"));
+  await p.locator("input[accept^=audio]").setInputFiles(wav(120));
   await p
     .getByText(/120 BPM/)
     .first()

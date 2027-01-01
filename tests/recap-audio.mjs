@@ -14,7 +14,6 @@ try {
   p.setDefaultTimeout(5000);
   await p.goto(server.resolvedUrls.local[0] + "year-recap");
   await p.locator(".thumb").first().waitFor();
-  // The soundtrack card appears with your own photos or with a dropped track.
   await p.evaluate(
     async (bytes) => {
       const data = new DataTransfer();
