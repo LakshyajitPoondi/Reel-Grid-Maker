@@ -108,7 +108,7 @@ try {
   await page.locator("input[accept^=audio]").setInputFiles(wav(120));
   await page.getByText("pulse-120.wav").first().waitFor();
   await button("4 beats",false).click();
-  await page.getByText("Open advanced editor").click();
+  await page.getByText("Advanced editor").click();
   await button("Export settings", false).click();
   await dialog.getByLabel("Range").selectOption("1");
   await dialog.getByLabel("Start (s)").fill("0.25");

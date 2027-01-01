@@ -1,4 +1,4 @@
-# Grid Studio local exports
+# Template Studio local exports
 
 The quick export defaults to 1080-class H.264, 30 FPS and High quality. A loaded, unmuted soundtrack is included by default. Use Export settings in the advanced editor for custom dimensions, video bitrate, audio quality, filename, format and a start/end region. Both dimensions must be even and exactly match the composition ratio.
 

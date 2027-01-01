@@ -53,10 +53,16 @@
   align-self: end;
   min-height: 38px;
 }
-.export input[type="checkbox"] {
-  flex: none;
-  width: 15px;
-  height: 15px;
+/* The switch keeps its shared size. Only the track colour differs here. */
+.export label.include {
+  align-items: center;
+  gap: 10px;
+}
+.export .include input[type="checkbox"] {
+  transition: background 0.15s;
+}
+.export .include input[type="checkbox"]:checked {
+  background: #30b657;
 }
 
 .export input:not([type="checkbox"]) {

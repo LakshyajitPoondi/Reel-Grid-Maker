@@ -101,7 +101,7 @@ export async function checkAudio(page, url) {
   assert.ok(+(await bar.inputValue()) < 1);
   await press("Restart");
   await press("Mute");
-  await page.getByText("Open advanced editor").click();
+  await page.getByText("Advanced editor").click();
   await page.locator(".tabs").waitFor();
   console.log(
     "Audio timing",

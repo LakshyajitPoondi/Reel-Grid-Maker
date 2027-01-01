@@ -3,7 +3,7 @@ import { wav } from "./sound.mjs";
 export async function advanced(page, url) {
   const btn = (name) => page.getByRole("button", { name, exact: true }),
     click = async (name) => btn(name).click();
-  const open = () => page.getByText("Open advanced editor").click();
+  const open = () => page.getByText("Advanced editor").click();
   await open();
   await page.locator(".tabs").waitFor();
   for (const width of [1360, 390, 320, 1024]) {

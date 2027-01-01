@@ -32,12 +32,12 @@ try {
       ? p.getByRole("combobox", { name, exact: true })
       : p.getByLabel(name, { exact: true });
   await p.goto(origin);
-  assert.equal(await p.locator("article").count(), 2);
+  assert.equal(await p.locator(".tile").count(), 2);
   await p.goto(origin + "grid");
   await p.reload();
   await p.locator(".thumb").first().waitFor();
-  await click("Templates");
-  await p.locator("article").last().getByText("Open Editor").click();
+  await p.getByRole("link", { name: "All templates" }).click();
+  await p.locator(".tile").first().click();
   await p.reload();
   await p.locator(".thumb").first().waitFor();
   assert.ok(
@@ -66,8 +66,8 @@ try {
   await click("Undo");
   assert.equal(await field("Creative preset").inputValue(), "Memory Orbit");
   await click("Redo");
-  await click("Templates");
-  await p.locator("article").last().getByText("Open Editor").click();
+  await p.getByRole("link", { name: "All templates" }).click();
+  await p.locator(".tile").first().click();
   assert.equal(await field("Creative preset").inputValue(), "Custom");
   await p.locator(".thumb").first().click();
   await field("Zoom").fill("1.5");
@@ -86,7 +86,7 @@ try {
   await click("Undo");
   assert.equal(await field("Audio start (s)").inputValue(), "0");
   await click("Redo");
-  await click("Advanced Editor");
+  await click("Advanced editor");
   await click("Next frame");
   const marker = p.getByTitle("Drag drop start");
   await marker.focus();

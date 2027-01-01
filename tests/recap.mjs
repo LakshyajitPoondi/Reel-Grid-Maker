@@ -178,11 +178,13 @@ try {
   );
   await page.getByTitle("Remove photo", { exact: true }).first().click();
   assert.equal(await page.locator(".thumb").count(), 39);
-  await page.getByLabel("Template", { exact: true }).selectOption("grid");
+  await page.getByRole("link", { name: "All templates" }).click();
+  await page.locator(".tile").last().click();
   await page.waitForFunction(
     () => document.querySelectorAll(".thumb").length === 6,
   );
-  await page.getByLabel("Template", { exact: true }).selectOption("year-recap");
+  await page.getByRole("link", { name: "All templates" }).click();
+  await page.locator(".tile").first().click();
   await page.waitForFunction(
     () => document.querySelectorAll(".thumb").length === 39,
   );

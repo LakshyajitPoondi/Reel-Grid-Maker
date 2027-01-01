@@ -284,7 +284,8 @@ try {
     return opening === c.toDataURL();
   });
   assert.ok(endpoints);
-  await page.getByLabel("Template", { exact: true }).selectOption("grid");
+  await page.getByRole("link", { name: "All templates" }).click();
+  await page.locator(".tile").last().click();
   await page.waitForFunction(
     () => document.querySelectorAll(".thumb").length === 6,
   );

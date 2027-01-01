@@ -180,7 +180,7 @@ try {
     await page.getByTitle("Move earlier").nth(1).click();
     await page.getByTitle("Remove photo").first().click();
     await count(19);
-    await page.getByText("Undo", { exact: true }).click();
+    await page.getByTitle("Undo", { exact: true }).click();
     await count(20);
     await page.getByTitle("Replace photo").nth(1).click();
     await upload(1);
@@ -195,13 +195,13 @@ try {
     assert.equal(await page.getByLabel("Zoom").inputValue(), "180");
     await page.getByText("Cancel", { exact: true }).click();
     for (const name of [
-      "Auto Arrange",
+      "Auto arrange",
       "Undo",
-      "Randomize",
+      "Shuffle",
       "Undo",
       "Remove all",
     ])
-      await page.getByText(name, { exact: true }).click();
+      await page.getByRole("button", { name, exact: true }).click();
     await count(0);
     await page.evaluate(async (url) => {
       const { renderFrame, placement, useProject, formats, samples } =

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { AudioLines, Volume2, VolumeX, Plus } from "lucide-react";
+import { Volume2, VolumeX } from "lucide-react";
 import { useProject, update } from "./store";
 import {
   audioAccept,
@@ -130,26 +130,31 @@ export function Soundtrack() {
           e.target.value = "";
         }}
       />
-      <h3>
-        <span>
-          <AudioLines /> Soundtrack
-        </span>
-        <button onClick={() => input.current?.click()}>
-          {a ? (
-            "Replace audio"
-          ) : (
-            <>
-              <Plus />
-              Add audio
-            </>
-          )}
-        </button>
-      </h3>
+      <h2>Soundtrack</h2>
       <p>
-        Add a soundtrack to synchronize your photo transitions to its rhythm.
-        You can also enter the BPM manually if automatic detection needs
-        correction.
+        {a
+          ? "Trim the track and check the detected beat."
+          : "Transitions follow the beat of your track. Without one, set the tempo yourself."}
       </p>
+      <div className="row">
+        <button
+          className={a ? undefined : "primary"}
+          onClick={() => input.current?.click()}
+        >
+          {a ? "Replace audio" : "Add audio"}
+        </button>
+        {a && (
+          <button
+            onClick={() => {
+              generation.current++;
+              removeTrack();
+              message("");
+            }}
+          >
+            Remove audio
+          </button>
+        )}
+      </div>
       {error && <p role="alert">{error}</p>}
       {!a ? (
         <>
@@ -170,15 +175,6 @@ export function Soundtrack() {
           <div className="soundrow">
             <strong title={a.name}>{a.name}</strong>
             <small>{a.duration.toFixed(2)} s</small>
-            <button
-              onClick={() => {
-                generation.current++;
-                removeTrack();
-                message("");
-              }}
-            >
-              Remove audio
-            </button>
           </div>
           <Wave track={a} />
           <div className="soundrow">

@@ -16,19 +16,21 @@
 .studio .workspace {
   display: contents;
 }
-.studio header {
+.studio .pageHeader {
   grid-area: 1/1/2/3;
-  gap: 12px;
-  padding: 0;
-  flex-wrap: nowrap;
 }
-.studio header p,
+.studio h2 {
+  font-size: 15px;
+}
+.studio aside :is(.row, .numeric) {
+  margin-top: 10px;
+}
+.studio .viewerBar .viewerTools [aria-pressed="true"] {
+  background: none;
+}
 .studio .library button[hidden],
 .panels {
   display: none;
-}
-.studio h1 {
-  font-size: 23px;
 }
 .studio button,
 .studio select {
@@ -108,7 +110,7 @@
 .studio .library .row button:not(.hint) svg {
   display: none;
 }
-.studio .library p {
+.studio :is(.library, .sound) p {
   font-size: 11px;
 }
 .studio .photos {
@@ -378,31 +380,9 @@
     min-height: 0;
     gap: 8px;
   }
-  .studio header {
-    padding: 12px 0 0;
-    gap: 4px;
-  }
-  .studio header > div {
-    width: auto;
-  }
-  .studio h1 {
-    font-size: 17px;
-    letter-spacing: -0.6px;
-    gap: 5px;
-  }
-  .studio header button {
-    padding: 0 7px;
-    font-size: 11px;
-  }
-  .studio header svg {
-    display: none;
-  }
   .studio .tools {
     order: 0;
     justify-content: space-between;
-  }
-  .studio header {
-    order: -2;
   }
   .studio main:not(.large),
   .studio .workspace:has(.wave) main:not(.large) {
@@ -456,9 +436,6 @@
   opacity: 0.55;
 }
 
-.studio .play {
-  border-radius: 50%;
-}
 .studio main:not(.large)[data-view="Standard"] .screen {
   width: min(100cqw, calc(100cqh * var(--ratio)));
   height: auto;

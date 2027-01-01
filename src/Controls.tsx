@@ -1,14 +1,6 @@
 import { Help, describe } from "./Help";
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useState, type ReactNode } from "react";
 const Export = lazy(() => import("./Export"));
-import {
-  SlidersHorizontal,
-  Download,
-  Shuffle,
-  Ratio,
-  Grid3X3,
-  WandSparkles,
-} from "lucide-react";
 import { formats, type Format, type Project } from "./project";
 import { densities, dimensions } from "./engine/grid";
 import { motions, levels, speeds } from "./engine/quick";
@@ -38,10 +30,10 @@ const labels = [
 ];
 export function Controls({
   advanced,
-  open,
+  photos,
 }: {
   advanced: boolean;
-  open: () => void;
+  photos: ReactNode;
 }) {
   const [exporting, show] = useState(false);
   const p = useProject(),
@@ -87,18 +79,15 @@ export function Controls({
     });
   }
   return (
-    <aside>
+    <aside className={advanced ? undefined : "steps"}>
+      {photos}
       <Soundtrack />
       {!advanced && (
         <>
           <section>
-            <h3>
-              <span>
-                <Ratio />
-                Format
-              </span>{" "}
-              <small>{formats[format].join(" × ")} px</small>
-            </h3>
+            <h2>
+              Format <small>{formats[format].join(" × ")} px</small>
+            </h2>
             <div className="formats">
               {keys(formats).map((f, i) => {
                 const [w, h] = formats[f],
@@ -127,19 +116,29 @@ export function Controls({
             </div>
           </section>
           <section>
-            <h3>
-              <span>
-                <Grid3X3 />
-                Grid
-              </span>
-              <small>{count} / 192 tiles</small>
-            </h3>
+            <h2>
+              Grid <small>{count} / 192 tiles</small>
+            </h2>
             <p>
-              Smaller grids create bold, recognizable transitions. Larger grids
-              produce finer and more intricate motion.
+              Few tiles make bold flips. Many tiles make fine, intricate motion.
             </p>
-            <div className="dimensions">
+            <div className="settings">
+              <div className="setting">
+                <span className="withHelp">
+                  Grid density
+                  <Help name="Grid density" />
+                  {!selected && (
+                    <small>{automatic ? "Auto-fit" : "Custom"}</small>
+                  )}
+                </span>
+                <Choice
+                  options={keys(densities)}
+                  value={selected}
+                  onChange={(v) => layout(format, v)}
+                />
+              </div>
               <Field
+                slider
                 label="Rows"
                 min={1}
                 max={Math.floor(192 / grid.cols)}
@@ -147,28 +146,17 @@ export function Controls({
                 set={(rows) => setGrid({ rows })}
               />
               <Field
+                slider
                 label="Columns"
                 min={1}
                 max={Math.floor(192 / grid.rows)}
                 value={grid.cols}
                 set={(cols) => setGrid({ cols })}
               />
+              {p.custom.length > 0 && (
+                <p>Changing dimensions clears the saved reveal.</p>
+              )}
             </div>
-            {p.custom.length > 0 && (
-              <p>Changing dimensions clears the saved reveal.</p>
-            )}
-            <h4>
-              <span className="withHelp">
-                Grid density
-                <Help name="Grid density" />
-              </span>
-              {!selected && <small>{automatic ? "Auto-fit" : "Custom"}</small>}
-            </h4>
-            <Choice
-              options={keys(densities)}
-              value={selected}
-              onChange={(v) => layout(format, v)}
-            />
             <details>
               <summary>More grid settings</summary>
               <button
@@ -241,18 +229,14 @@ export function Controls({
             </details>
           </section>
           <section>
-            <h3>
-              <span>
-                <WandSparkles />
-                Animation and appearance
-              </span>
-            </h3>
-            <div className="pair">
-              <div>
-                <div className="withHelp">
+            <h2>Look</h2>
+            <p>Start from a preset, then adjust how the tiles move.</p>
+            <div className="settings">
+              <div className="setting">
+                <span className="withHelp">
                   <label htmlFor="creative">Creative preset</label>
                   <Help name="Creative preset" />
-                </div>
+                </span>
                 <select
                   id="creative"
                   value={p.engine?.style ?? "Classic"}
@@ -297,11 +281,11 @@ export function Controls({
                 </select>
               </div>
               {p.engine ? (
-                <div>
-                  <div className="withHelp">
+                <div className="setting">
+                  <span className="withHelp">
                     <label htmlFor="reveal">Animation pattern</label>
                     <Help name="Animation pattern" />
-                  </div>
+                  </span>
                   <select
                     id="reveal"
                     value={p.engine.global.mode}
@@ -323,11 +307,11 @@ export function Controls({
                   </select>
                 </div>
               ) : (
-                <div>
-                  <div className="withHelp">
+                <div className="setting">
+                  <span className="withHelp">
                     <label htmlFor="motion">Transition pattern</label>
                     <Help name="Transition pattern" />
-                  </div>
+                  </span>
                   <select
                     id="motion"
                     value={customMotion ? "custom" : pattern}
@@ -361,8 +345,113 @@ export function Controls({
                   </select>
                 </div>
               )}
+              {p.engine && (
+                <>
+                  <div className="setting">
+                    <span className="withHelp">
+                      Photo duration
+                      <Help name="Photo duration" />
+                    </span>
+                    <Choice
+                      options={["1 beat", "2 beats", "4 beats", "Custom"]}
+                      value={
+                        timing.mode === "Fixed"
+                          ? "Custom"
+                          : timing.byTiles
+                            ? undefined
+                            : timing.beats +
+                              (timing.beats === 1 ? " beat" : " beats")
+                      }
+                      onChange={(v) =>
+                        update({
+                          timing: {
+                            ...timing,
+                            byTiles: false,
+                            mode: v === "Custom" ? "Fixed" : "BPM",
+                            beats: parseInt(v) || timing.beats,
+                          },
+                        })
+                      }
+                    />
+                  </div>
+                  {timing.mode === "Fixed" && (
+                    <Field
+                      label="Seconds per photo"
+                      min={0.1}
+                      max={60}
+                      step={0.01}
+                      value={timing.duration}
+                      set={(duration) =>
+                        update({ timing: { ...timing, duration } })
+                      }
+                    />
+                  )}
+                </>
+              )}
+              {!p.engine && (
+                <>
+                  <div className="setting">
+                    <span className="withHelp">
+                      Photo duration
+                      <Help name="Photo duration" />
+                      {customSpeed && <small>Custom</small>}
+                      {timing.mode === "BPM" && (
+                        <small>
+                          {timing.byTiles
+                            ? "Custom grouping"
+                            : timing.beats + " beats per photo"}
+                        </small>
+                      )}
+                    </span>
+                    <Choice
+                      options={keys(speeds)}
+                      value={customSpeed ? undefined : speed}
+                      onChange={(speed) =>
+                        update({
+                          speed,
+                          overrides: Object.fromEntries(
+                            Object.entries(p.overrides).map(([k, o]) => [
+                              k,
+                              { ...o, timing: undefined },
+                            ]),
+                          ),
+                          timing: {
+                            ...timing,
+                            ...(timing.mode === "BPM"
+                              ? { byTiles: false, beats: beatSpeeds[speed] }
+                              : speeds[speed]),
+                          },
+                        })
+                      }
+                    />
+                  </div>
+                </>
+              )}
+              <div className="setting">
+                <span className="withHelp">
+                  Film grain
+                  <Help name="Film grain" />
+                  {customGrain && <small>Custom</small>}
+                </span>
+                <Choice
+                  options={keys(levels)}
+                  value={
+                    customGrain
+                      ? undefined
+                      : keys(levels).find((k) => levels[k] === grain.intensity)!
+                  }
+                  onChange={(v) =>
+                    update({
+                      grain: {
+                        ...useProject.getInitialState().grain,
+                        intensity: levels[v],
+                      },
+                    })
+                  }
+                />
+              </div>
             </div>
-            <div className="withHelp random">
+            <div className="row">
               <button
                 data-help="Randomize transitions"
                 onClick={() =>
@@ -376,100 +465,12 @@ export function Controls({
                   )
                 }
               >
-                <Shuffle />
                 Randomize transitions
               </button>
-              <Help name="Randomize transitions" />
             </div>
             {p.engine && (
-              <>
-                <h4>
-                  <span className="withHelp">
-                    Photo duration
-                    <Help name="Photo duration" />
-                  </span>
-                </h4>
-                <p>
-                  Controls how many beats it takes to transition between
-                  photographs.
-                </p>
-                <Choice
-                  options={["1 beat", "2 beats", "4 beats", "Custom"]}
-                  value={
-                    timing.mode === "Fixed"
-                      ? "Custom"
-                      : timing.byTiles
-                        ? undefined
-                        : timing.beats +
-                          (timing.beats === 1 ? " beat" : " beats")
-                  }
-                  onChange={(v) =>
-                    update({
-                      timing: {
-                        ...timing,
-                        byTiles: false,
-                        mode: v === "Custom" ? "Fixed" : "BPM",
-                        beats: parseInt(v) || timing.beats,
-                      },
-                    })
-                  }
-                />
-                {timing.mode === "Fixed" && (
-                  <Field
-                    label="Seconds per photo"
-                    min={0.1}
-                    max={60}
-                    step={0.01}
-                    value={timing.duration}
-                    set={(duration) =>
-                      update({ timing: { ...timing, duration } })
-                    }
-                  />
-                )}
-              </>
-            )}
-            {!p.engine && (
-              <>
-                <h4>
-                  <span className="withHelp">
-                    Photo duration · Speed
-                    <Help name="Photo duration" />
-                  </span>{" "}
-                  {customSpeed && <small>Custom</small>}
-                  {timing.mode === "BPM" && (
-                    <small>
-                      {timing.byTiles
-                        ? "Custom grouping"
-                        : timing.beats + " beats per photo"}
-                    </small>
-                  )}
-                </h4>
-                <Choice
-                  options={keys(speeds)}
-                  value={customSpeed ? undefined : speed}
-                  onChange={(speed) =>
-                    update({
-                      speed,
-                      overrides: Object.fromEntries(
-                        Object.entries(p.overrides).map(([k, o]) => [
-                          k,
-                          { ...o, timing: undefined },
-                        ]),
-                      ),
-                      timing: {
-                        ...timing,
-                        ...(timing.mode === "BPM"
-                          ? { byTiles: false, beats: beatSpeeds[speed] }
-                          : speeds[speed]),
-                      },
-                    })
-                  }
-                />
-              </>
-            )}
-            {p.engine && (
               <details>
-                <summary>Custom animation settings</summary>
+                <summary>More motion settings</summary>
                 <Field
                   slider
                   label="Steps"
@@ -497,53 +498,24 @@ export function Controls({
                 />
               </details>
             )}
-            <h4>
-              <span className="withHelp">
-                Film grain
-                <Help name="Film grain" />
-              </span>
-              {customGrain && <small>Custom</small>}
-            </h4>
-            <p>
-              Adds an analogue-style texture without changing the original
-              colours of your photographs.
-            </p>
-            <Choice
-              options={keys(levels)}
-              value={
-                customGrain
-                  ? undefined
-                  : keys(levels).find((k) => levels[k] === grain.intensity)!
-              }
-              onChange={(v) =>
-                update({
-                  grain: {
-                    ...useProject.getInitialState().grain,
-                    intensity: levels[v],
-                  },
-                })
-              }
-            />
           </section>
         </>
       )}
 
       {!advanced && (
-        <div className="finish">
-          <h3>Export &amp; editing</h3>
-          <button onClick={open}>
-            <SlidersHorizontal />
-            Open advanced editor
-          </button>
-          <button
-            className="primary"
-            disabled={!p.photos.length}
-            onClick={() => show(true)}
-          >
-            <Download />
-            Export MP4
-          </button>
-        </div>
+        <section>
+          <h2>Export</h2>
+          <p>Your video is made in this browser. Nothing is uploaded.</p>
+          <div className="row">
+            <button
+              className="primary"
+              disabled={!p.photos.length}
+              onClick={() => show(true)}
+            >
+              Export MP4
+            </button>
+          </div>
+        </section>
       )}
       {exporting && (
         <Suspense fallback={<small>Loading export…</small>}>

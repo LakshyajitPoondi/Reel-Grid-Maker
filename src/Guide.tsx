@@ -16,14 +16,14 @@ export function Guide() {
           <h3>Arrange by colour</h3>
           <p>
             Place photographs with similar colours next to each other for
-            smoother transitions. <strong>Try Auto Arrange</strong> to find a
+            smoother transitions. <strong>Try Auto arrange</strong> to find a
             visually cohesive sequence.
           </p>
         </article>
         <article>
           <h3>Find the rhythm</h3>
           <p>
-            Import your soundtrack and let Grid Studio detect its tempo. Adjust{" "}
+            Import your soundtrack and let the editor detect its tempo. Adjust{" "}
             <strong>BPM and beat offset</strong> manually if the animation
             doesn't quite match the music.
           </p>

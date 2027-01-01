@@ -14,25 +14,10 @@ import {
   RectangleHorizontal,
 } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
-import {
-  Pause,
-  Play,
-  RotateCcw,
-  Repeat,
-  Maximize,
-  Minimize,
-} from "lucide-react";
+import { RotateCcw, Repeat, Maximize, Minimize } from "lucide-react";
 import { useProject, update } from "./store";
 import { formats } from "./project";
 import { playback } from "./engine/playback";
-function stamp(seconds: number) {
-  const minutes = Math.floor(seconds / 60);
-  return (
-    String(minutes).padStart(2, "0") +
-    ":" +
-    (seconds % 60).toFixed(2).padStart(5, "0")
-  );
-}
 const views = ["Standard", "Phone"] as const;
 function Social() {
   return (
@@ -65,11 +50,19 @@ function Social() {
     </div>
   );
 }
-export function Preview({ add, busy }: { add: () => void; busy: boolean }) {
+export function Preview({
+  add,
+  busy,
+  sample,
+}: {
+  add: () => void;
+  busy: boolean;
+  sample: boolean;
+}) {
   const { format, timing, photos } = useProject();
   return (
     <TemplatePreview
-      {...{ format, add, busy }}
+      {...{ format, add, busy, sample }}
       count={photos.length}
       loop={timing.loop}
       toggleLoop={() => update({ timing: { ...timing, loop: !timing.loop } })}
@@ -85,6 +78,7 @@ export function TemplatePreview({
   loop,
   toggleLoop,
   connect,
+  sample,
 }: {
   format: keyof typeof formats;
   add?: () => void;
@@ -93,6 +87,7 @@ export function TemplatePreview({
   loop: boolean;
   toggleLoop: () => void;
   connect: typeof playback;
+  sample: boolean;
 }) {
   const [view, setView] = useState<(typeof views)[number]>("Standard");
   const [wide, widen] = useState(false);
@@ -115,7 +110,11 @@ export function TemplatePreview({
           "--fill",
           (total ? (t / total) * 100 : 0) + "%",
         );
-        time.current!.textContent = stamp(t) + " / " + stamp(total);
+        time.current!.textContent =
+          t.toFixed(2).padStart(total.toFixed(2).length, "\u2007") +
+          " / " +
+          total.toFixed(2) +
+          " s";
       },
       status,
     );
@@ -152,6 +151,42 @@ export function TemplatePreview({
       data-wide={wide}
       className={large ? "large" : ""}
     >
+      <div className="stage">
+        <div className="screen">
+          <canvas
+            aria-label="Reel preview"
+            ref={canvas}
+            style={{ aspectRatio: w / h }}
+          />
+          {social && <Social />}
+        </div>
+        {sample && !social && <span className="pill">Sample reel</span>}
+        {add && !count && (
+          <button className="empty" onClick={add} disabled={busy}>
+            {busy
+              ? "Loading photos…"
+              : "Drop 5–20 photos here or click to browse"}
+          </button>
+        )}
+      </div>
+      <footer className="transport" inert={!!add && !count}>
+        <button
+          className="play"
+          title={playing ? "Pause" : "Play"}
+          onClick={() => player.current?.toggle()}
+        >
+          {playing ? "Pause" : "Play"}
+        </button>
+        <input
+          aria-label="Timeline"
+          type="range"
+          ref={bar}
+          min="0"
+          step="any"
+          onInput={(e) => player.current?.seek(+e.currentTarget.value)}
+        />
+        <output ref={time} />
+      </footer>
       <div className="viewerBar">
         <div className="choices" role="group" aria-label="Viewer mode">
           {views.map((name) => {
@@ -185,7 +220,22 @@ export function TemplatePreview({
             </button>
           )}
         </div>
-        <div className="withHelp">
+        <div className="viewerTools">
+          <button title="Restart" onClick={() => player.current?.seek(0)}>
+            <RotateCcw />
+          </button>
+          <button title="Loop" aria-pressed={loop} onClick={toggleLoop}>
+            <Repeat />
+          </button>
+          <button
+            title={large ? "Exit expanded view" : "Expand preview"}
+            aria-label={large ? "Exit fullscreen" : "Fullscreen"}
+            onClick={() => expand(!large)}
+          >
+            {large ? <Minimize /> : <Maximize />}
+          </button>
+        </div>
+        <div className="overlayToggle">
           <label className="toggle" data-help="Insta UI">
             Insta UI
             <input
@@ -200,63 +250,7 @@ export function TemplatePreview({
           </label>
           <Help name="Insta UI" />
         </div>
-        <small>
-          {count} {add ? "photos" : "memories"}
-        </small>
       </div>
-      <div className="stage">
-        <div className="screen">
-          <canvas
-            aria-label="Reel preview"
-            ref={canvas}
-            style={{ aspectRatio: w / h }}
-          />
-          {social && <Social />}
-        </div>
-        {add && !count && (
-          <button className="empty" onClick={add} disabled={busy}>
-            {busy
-              ? "Loading photos…"
-              : "Drop 5–20 photos here or click to browse"}
-          </button>
-        )}
-      </div>
-      <footer inert={!!add && !count}>
-        <input
-          aria-label="Timeline"
-          type="range"
-          ref={bar}
-          min="0"
-          step="any"
-          onInput={(e) => player.current?.seek(+e.currentTarget.value)}
-        />
-        <div className="transport">
-          <button title="Restart" onClick={() => player.current?.seek(0)}>
-            <RotateCcw />
-          </button>
-          <button
-            className="play"
-            title={playing ? "Pause" : "Play"}
-            onClick={() => player.current?.toggle()}
-          >
-            {playing ? <Pause fill="black" /> : <Play fill="black" />}
-          </button>
-          <button title="Loop" aria-pressed={loop} onClick={toggleLoop}>
-            <Repeat />
-          </button>
-          <output ref={time} />
-          <small>
-            {count} {add ? "photos" : "memories"}
-          </small>
-          <button
-            title={large ? "Exit expanded view" : "Expand preview"}
-            aria-label={large ? "Exit fullscreen" : "Fullscreen"}
-            onClick={() => expand(!large)}
-          >
-            {large ? <Minimize /> : <Maximize />}
-          </button>
-        </div>
-      </footer>
     </main>
   );
 }
