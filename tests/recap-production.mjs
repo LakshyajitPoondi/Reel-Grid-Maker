@@ -52,6 +52,8 @@ try {
   await click("Fullscreen");
   await click("Exit fullscreen");
   await click("Compact");
+  const tab = (name) => p.getByRole("tab", { name }).click();
+  await tab("Edit");
   for (const name of [
     "Memory Tunnel",
     "Editor's Recap",
@@ -61,21 +63,25 @@ try {
     await field("Creative preset").selectOption(name);
     assert.equal(await field("Creative preset").inputValue(), name);
   }
-  await click("Fast");
+  await field("Photo frame size (%)").fill("130");
   assert.equal(await field("Creative preset").inputValue(), "Custom");
   await click("Undo");
   assert.equal(await field("Creative preset").inputValue(), "Memory Orbit");
   await click("Redo");
   await p.getByRole("link", { name: "All templates" }).click();
   await p.locator(".tile").first().click();
+  await tab("Edit");
   assert.equal(await field("Creative preset").inputValue(), "Custom");
+  await tab("Import");
   await p.locator(".thumb").first().click();
   await field("Zoom").fill("1.5");
   await click("Done");
-  await click("Adjust framing");
+  await click("Adjust background");
   await field("Background zoom").fill("1.2");
   await click("Done");
+  await tab("Export");
   await field("Export framing").selectOption("1");
+  await tab("Import");
   await p.locator("input[accept^=audio]").setInputFiles(wav(120));
   await p
     .getByText(/120 BPM/)

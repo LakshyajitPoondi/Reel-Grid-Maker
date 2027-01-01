@@ -5,7 +5,7 @@ Every screen in Template Studio follows this document. The tokens and components
 ## Principles
 
 1. **The media is the colour.** The interface is black, white and grey, so photos and video are the only colourful thing on screen.
-2. **One order, top to bottom.** An editor is a numbered list of steps: add media, add sound, choose a look, export. Nothing important sits outside that list.
+2. **One order.** An editor goes from adding media, to choosing a look, to exporting. Use numbered cards for a short editor. Split a longer one into Import, Edit and Export stages. Nothing important sits outside that order.
 3. **Everything shares an edge.** A control lines up with the thing above it. If two things are nearly aligned, align them.
 4. **One white button per card.** White means "this is the next thing to do".
 5. **Say it once.** One heading, one sentence, then the controls.
@@ -98,7 +98,8 @@ Dense, single-screen layout. It uses `<Header compact>`, the same colours, borde
 
 | Component | How to build it |
 | --- | --- |
-| Step card | `<section>` inside `.steps`: `<h2>`, `<p>`, then content. The number is added by CSS, so never type it |
+| Step card | `<section>` inside `.steps`: `<h2>`, `<p>`, then content. The number is added by CSS, so never type it. Put essentials in the quick editor and the rest in the advanced one |
+| Stages | `<Stages>` at the top of `.steps.staged`. A full-width pill with a white thumb that can be tapped, dragged or moved with the arrow keys. Cards inside are not numbered. End each stage with a `.next` button |
 | Count or size | `<small>` inside the `<h2>`. It moves to the right edge |
 | Button row | `<div className="row">`, with the `primary` button first. Words only, no icons |
 | Icon button | Only for undo, redo, preview tools and actions on a thumbnail. Needs a `title` and an accessible name |

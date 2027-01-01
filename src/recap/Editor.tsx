@@ -11,7 +11,7 @@ import {
   playhead,
   notice,
 } from "./player";
-import { Choice } from "../Fields";
+import { Stages } from "../Stages";
 import { renderYearRecapFrame } from "./render";
 import { PreviewPool } from "./frames";
 import { fonts } from "./fonts";
@@ -259,88 +259,56 @@ function Inspector({
       </select>
     </label>
   );
-  function choices(
-    label: string,
-    key: "density" | "speed",
-    values: Record<string, number>,
-  ) {
-    return (
-      <div className="setting">
-        <span className="withHelp">
-          {label}
-          <Help name={label} />
-        </span>
-        <Choice
-          options={Object.keys(values)}
-          value={Object.keys(values).find((n) => p[key] === values[n])}
-          onChange={(v) => set({ [key]: values[v] })}
-        />
-      </div>
-    );
-  }
+  const frameSize = (
+    <Field
+      slider
+      label="Photo frame size (%)"
+      min={50}
+      max={200}
+      step={5}
+      value={Math.round(p.size * 100)}
+      set={(size) => set({ size: size / 100 })}
+    />
+  );
   if (!advanced)
     return (
       <>
-        <section className="sound">
-          <h2>Soundtrack</h2>
-          <p>New memories and montage cuts land on the beat of your track.</p>
-          <Music />
-        </section>
         {step(
-          "Look",
-          "Pick the shape of the video, then the style of the flight.",
+          "Quick settings",
+          "The main choices for your video, all in one place.",
           <>
-            {format}
+            {select("format", "Aspect ratio", Object.keys(formats))}
             {preset}
+            {grain}
+            {text("title", "Year text")}
+            {select("font", "Font", fonts)}
+            {range("fontSize", "Font size (%)", 4, 32)}
+            {toggle("bigTitle", "Large montage title")}
+            {duration}
           </>,
         )}
         {step(
           "Memory animation",
-          "Choose how the camera moves and how each memory appears.",
+          "Choose how large your photos are and how each one appears.",
           <>
-            {choices("Memory density", "density", {
-              Low: 55,
-              Medium: 75,
-              High: 100,
-            })}
-            {choices("Camera speed", "speed", {
-              Slow: 0.5,
-              Normal: 0.85,
-              Fast: 1.4,
-            })}
-            {select("mode", "Direction", modes)}
+            {frameSize}
             {select("entrance", "Card entrance", entrances)}
-            {grain}
-            {toggle("flashes", "Photo flashes")}
           </>,
         )}
         {step(
           "Title",
-          "The year sits over your background and can grow through the slideshow.",
+          "Finishing touches for the year text.",
           <>
-            {text("title", "Year text")}
             {text("subtitle", "Subtitle")}
-            {select("font", "Font", fonts)}
-            {range("fontSize", "Font size (%)", 4, 32)}
             {text("color", "Text colour")}
-            {toggle("bigTitle", "Large montage title")}
           </>,
         )}
         {step(
-          "Timing and ending",
+          "Slideshow and ending",
           "The flight cuts to a closing montage of your memories.",
           <>
-            {duration}
             {toggle("montage", "Closing montage")}
             {p.montage && toggle("wideOnly", "Horizontal photos only")}
-            {p.montage &&
-              range(
-                "drop",
-                "Montage start (s)",
-                p.flight + 0.1,
-                p.end - 0.1,
-                0.01,
-              )}
             {select("ending", "Ending mode", [
               "Hero",
               "Year title",
@@ -350,7 +318,6 @@ function Inspector({
               "Seamless loop",
             ])}
             {p.ending === "Year change" && text("outro", "Ending text")}
-            {p.montage && <MontageMedia />}
           </>,
         )}
       </>
@@ -527,7 +494,7 @@ function Inspector({
           {range("exclusion", "Central exclusion", 0, 4, 0.05)}
           {range("overlap", "Overlap allowance", 0.1, 2, 0.05)}
           {range("density", "Memory density (%)", 10, 100)}
-          {range("size", "Card size", 0.5, 1.8, 0.05)}
+          {frameSize}
           {range("variation", "Size variation", 0, 0.7, 0.05)}
           {range("rotation", "Rotation variation (°)", 0, 25)}
           {toggle("landscape", "Uniform landscape crop")}
@@ -622,6 +589,7 @@ function Inspector({
     </aside>
   );
 }
+const stages = ["Import", "Edit", "Export"] as const;
 type Slot = "hero" | "add" | number;
 let initialized = false;
 const useLoading = create(() => true);
@@ -688,7 +656,25 @@ function Workspace() {
   const project = useRecap(),
     { photos, hero, loop, format } = project;
   const [advanced, mode] = useState(false),
-    [exporting, showExport] = useState(false);
+    [exporting, showExport] = useState(false),
+    [stage, setStage] = useState<(typeof stages)[number]>("Import"),
+    // The export tab stays mounted once opened, so a render survives a visit
+    // to another tab.
+    [opened, open] = useState(false),
+    [rendering, setRendering] = useState(false);
+  const rail = useRef<HTMLDivElement>(null);
+  function go(next: (typeof stages)[number]) {
+    setStage(next);
+    if (next === "Export") {
+      pausePreview();
+      open(true);
+    }
+    // Start the new tab at its top when the page is scrolled past it.
+    requestAnimationFrame(() => {
+      if (rail.current && rail.current.getBoundingClientRect().top < 0)
+        rail.current.scrollIntoView();
+    });
+  }
   const history = historyState();
   const [selected, selectClip] = useState<number | "hero">();
   const busy = useLoading(),
@@ -715,6 +701,7 @@ function Workspace() {
   const wide = photos.filter(isWide).length,
     tall = photos.length - wide;
   const demo = photos.length > 0 && photos.every((photo) => !photo.file);
+  const ready = photos.length > 0 && !demo;
   useEffect(() => {
     if (initialized) return;
     let active = true;
@@ -797,26 +784,36 @@ function Workspace() {
     </button>
   );
   const background = (
-    <section className="heroPanel">
-      <h2>
-        Hero background
-        <Help name="Hero background" />
-      </h2>
-      <p>The steady shot your memories float over.</p>
+    <div className="heroPanel">
+      {hero && <img src={hero.thumb} alt={hero.name} />}
+      <div>
+        <h3>
+          Hero background
+          <Help name="Hero background" />
+        </h3>
+        <small>
+          {!hero
+            ? "The steady shot your memories float over."
+            : hero.clip
+              ? "Video · " + hero.clip.duration.toFixed(1) + "s"
+              : "Photo"}
+        </small>
+      </div>
       <div className="row">
         {hero && (
-          <>
-            <img src={hero.thumb} alt={hero.name} />
-            <small>
-              {hero.clip
-                ? "Video · " + hero.clip.duration.toFixed(1) + "s"
-                : "Photo"}
-            </small>
-            <button onClick={() => selectClip("hero")}>Adjust framing</button>
-          </>
+          <button
+            aria-label="Adjust background"
+            onClick={() => selectClip("hero")}
+          >
+            Adjust
+          </button>
         )}
-        <button disabled={busy} onClick={() => pick("hero")}>
-          {hero ? "Replace background" : "Import background"}
+        <button
+          aria-label={hero ? "Replace background" : "Import background"}
+          disabled={busy}
+          onClick={() => pick("hero")}
+        >
+          {hero ? "Replace" : "Import"}
         </button>
         {hero && (
           <button
@@ -831,7 +828,7 @@ function Workspace() {
           </button>
         )}
       </div>
-    </section>
+    </div>
   );
   const memories = (
     <section className="library">
@@ -852,27 +849,24 @@ function Workspace() {
             ` You have ${wide} horizontal and ${tall} vertical or square.`}
         </p>
       )}
-      <div className="row">
+      <div className="row tools">
         <button
           className="primary"
+          aria-label={busy ? undefined : "Import memories"}
           disabled={busy || photos.length === 40}
           onClick={() => pick("add")}
         >
-          {busy ? "Loading…" : "Import memories"}
+          {busy ? "Loading…" : "Import"}
         </button>
         <button
           disabled={busy || photos.length < 2}
-          onClick={() => change(colourSort(photos))}
-        >
-          Auto arrange
-        </button>
-        <button
-          disabled={busy || !tall || !wide}
           onClick={() => {
-            set({ photos: mixShapes(photos), wideOnly: true });
+            const sorted = colourSort(photos);
+            // Spread both shapes through the flight when only it has both.
+            change(project.wideOnly ? mixShapes(sorted) : sorted);
           }}
         >
-          Mix vertical and horizontal
+          Auto arrange
         </button>
         <button
           disabled={busy || photos.length < 2}
@@ -967,6 +961,7 @@ function Workspace() {
           </div>
         ))}
       </div>
+      {background}
     </section>
   );
   return (
@@ -975,6 +970,7 @@ function Workspace() {
       onDragOver={(e) => e.preventDefault()}
       onDrop={(e) => {
         e.preventDefault();
+        if (e.dataTransfer.files.length) setStage("Import");
         void add(Array.from(e.dataTransfer.files), "add");
       }}
     >
@@ -999,7 +995,13 @@ function Workspace() {
             >
               <Redo2 />
             </button>
-            <button onClick={() => mode(!advanced)}>
+            <button
+              disabled={rendering}
+              onClick={() => {
+                open(stage === "Export");
+                mode(!advanced);
+              }}
+            >
               {advanced ? "Quick mode" : "Advanced editor"}
             </button>
             {advanced && exportVideo}
@@ -1036,30 +1038,60 @@ function Workspace() {
         </div>
         {advanced ? (
           <>
-            <div className="mediaRail">
-              {memories}
-              {background}
-            </div>
+            <div className="mediaRail">{memories}</div>
             <div className="controlsRail">
               <Inspector advanced />
             </div>
             <Timeline advanced />
           </>
         ) : (
-          <div className="controlsRail steps">
-            {memories}
-            {background}
-            <Inspector advanced={false} />
-            <section>
-              <h2>Export</h2>
-              <p>Your video is made in this browser. Nothing is uploaded.</p>
-              <div className="row">{exportVideo}</div>
-            </section>
+          <div className="controlsRail steps staged" ref={rail}>
+            <Stages
+              label="Steps"
+              options={stages}
+              value={stage}
+              onChange={go}
+            />
+            {stage === "Import" && (
+              <>
+                {memories}
+                <section className="sound">
+                  <h2>Soundtrack</h2>
+                  <p>
+                    New memories and montage cuts land on the beat of your
+                    track.
+                  </p>
+                  <Music />
+                </section>
+                <button
+                  className={"next" + (ready ? " primary" : "")}
+                  disabled={busy || !photos.length}
+                  onClick={() => go("Edit")}
+                >
+                  Continue to edit
+                </button>
+              </>
+            )}
+            {stage === "Edit" && (
+              <>
+                <Inspector advanced={false} />
+                <button className="next primary" onClick={() => go("Export")}>
+                  Continue to export
+                </button>
+              </>
+            )}
+            {opened && (
+              <section hidden={stage !== "Export"}>
+                <Suspense fallback={<p>Loading export…</p>}>
+                  <Export inline recap={project} report={setRendering} />
+                </Suspense>
+              </section>
+            )}
           </div>
         )}
       </div>
       {advanced && <MontageMedia />}
-      {!advanced && (
+      {!advanced && stage === "Import" && (
         <section className="guide">
           <h2>Create a better recap</h2>
           <div>

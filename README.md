@@ -6,13 +6,15 @@ Template Studio runs locally in the browser. Pick a template at `/`, or open Gri
 
 ## Year Recap
 
-Choose a hero shot, import 10–40 photos or clips and pick Memory Orbit, Memory Tunnel, Editor's Recap or Nostalgia. The first batch replaces the demo memories. Choose a thumbnail to frame it or trim its clip. The optional soundtrack controls beat detection and provides the only exported audio. Background sound is a preview aid. Memories can be any shape. Vertical and square ones appear only in the opening flight, because the slideshow after it requires horizontal photos or clips. Mix vertical and horizontal spreads both shapes through the flight. Turn off Horizontal photos only under Timing and ending to let every shape into the slideshow.
+Work through three tabs. Tap one or slide the white thumb across.
 
-Choose Landscape in 9:16 for a vertical reel with black bands.
+1. **Import** holds your 10–40 photos or clips and the hero background. The first batch replaces the demo memories. Choose a thumbnail to frame it or trim its clip. The optional soundtrack controls beat detection and provides the only exported audio. Background sound is a preview aid.
+2. **Edit** starts with Quick settings: aspect ratio, creative preset, film grain, year text, font, large montage title and duration. Photo frame size, card entrance, title details and the ending follow.
+3. **Export** shows every export setting on the page. Choose Landscape in 9:16 there for a vertical reel with black bands. A render continues if you open another tab.
 
-Typography in Quick mode has the title text, 21 fonts, size, colour and the large montage title.
+Memories can be any shape. Vertical and square ones appear only in the opening flight, because the slideshow after it requires horizontal photos or clips. Auto arrange groups similar colours and spreads both shapes through the flight. Turn off Horizontal photos only under Slideshow and ending to let every shape into the slideshow.
 
-Use Advanced editor for the camera, card layout, timeline, montage and detailed export settings. Drag a boundary above the waveform to change phase lengths. Select a cut to seek to it. Use Ctrl+Z and Ctrl+Y or the toolbar to undo and redo. Export ranges are separate from preview loops.
+Use Advanced editor for the camera speed and direction, memory density, card layout, timeline, montage and detailed export settings. Drag a boundary above the waveform to change phase lengths. Select a cut to seek to it. Use Ctrl+Z and Ctrl+Y or the toolbar to undo and redo. Export ranges are separate from preview loops.
 
 Use a recent Chrome or Edge over localhost or HTTPS. Run `pnpm test:recap` for playback, then `pnpm build` and `pnpm test:recap-export` for the encoder and production UI. The tests require Playwright Core, Chrome, FFmpeg and FFprobe. The app itself uses local browser codecs. See [verification notes](RECAP-VERIFICATION.md).
 

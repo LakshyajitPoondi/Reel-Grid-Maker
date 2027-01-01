@@ -28,6 +28,7 @@ try {
   assert.ok((await pixels()) !== first);
   await seek(6);
   assert.ok((await pixels()) === first);
+  await page.getByText("Advanced editor", { exact: true }).click();
   await page
     .getByLabel("Direction", { exact: true })
     .selectOption("Reverse flight");
@@ -49,6 +50,7 @@ try {
   await page
     .getByLabel("Direction", { exact: true })
     .selectOption("Forward flight");
+  await page.getByText("Quick mode", { exact: true }).click();
   // Make real full-size JPEG files from differently framed bundled sample photos.
   await page.evaluate(async () => {
     const image = new Image();
@@ -139,6 +141,7 @@ try {
       .screenshot({ path: "node_modules/flight.png" });
   await page.locator("body>canvas").evaluate((c) => c.remove());
   await seek(6);
+  await page.getByRole("tab", { name: "Edit" }).click();
   for (const ratio of ["4:3", "4:5", "3:4", "1:1", "3:2", "2:3", "9:16"]) {
     await page.getByLabel("Aspect ratio", { exact: true }).selectOption(ratio);
     const [w, h] = ratio.split(":").map(Number);
@@ -151,19 +154,20 @@ try {
     await page
       .locator("main canvas")
       .screenshot({ path: "node_modules/portrait.png" });
+  await page.getByRole("tab", { name: "Import" }).click();
   const file = {
     name: "replacement.png",
     mimeType: "image/png",
     buffer: Buffer.from(first.split(",")[1], "base64"),
   };
   for (const button of [
-    page.getByText("Replace background", { exact: true }),
+    page.getByLabel("Replace background", { exact: true }),
     page.getByTitle("Replace photo", { exact: true }).first(),
   ]) {
     const chooser = page.waitForEvent("filechooser");
     await button.click();
     await (await chooser).setFiles(file);
-    await page.getByText("Import memories", { exact: true }).waitFor();
+    await page.getByLabel("Import memories", { exact: true }).waitFor();
   }
   await page
     .locator(".thumb img")

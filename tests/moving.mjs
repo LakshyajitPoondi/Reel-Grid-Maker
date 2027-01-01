@@ -51,7 +51,7 @@ try {
         new DragEvent("drop", { dataTransfer: data, bubbles: true }),
       );
   });
-  await page.getByText("Import memories", { exact: true }).waitFor();
+  await page.getByLabel("Import memories", { exact: true }).waitFor();
   assert.equal(
     await page.locator(".duration").count(),
     10,
@@ -162,7 +162,7 @@ try {
         Array.from(new Uint8Array(await clip.arrayBuffer())),
       );
       const choose = page.waitForEvent("filechooser");
-      await page.getByText("Replace background", { exact: true }).click();
+      await page.getByLabel("Replace background", { exact: true }).click();
       await (
         await choose
       ).setFiles({
