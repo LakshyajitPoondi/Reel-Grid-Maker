@@ -35,7 +35,16 @@ import { importMedia, type Memory } from "./media";
 import { samples } from "../engine/imageManager";
 import { move, shuffle } from "../engine/quick";
 import { connect, useRecap } from "./player";
-import { entrances, modes, type YearRecapProject } from "./scene";
+import {
+  arrange,
+  cardAspect,
+  entrances,
+  isWide,
+  mixShapes,
+  modes,
+  slideshow,
+  type YearRecapProject,
+} from "./scene";
 import "./recap.css";
 
 import { loadSoundtrack, Music, ClipTools } from "./MediaControls";
@@ -323,6 +332,7 @@ function Inspector({
           <>
             {duration}
             {toggle("montage", "Closing montage")}
+            {p.montage && toggle("wideOnly", "Horizontal photos only")}
             {p.montage &&
               range(
                 "drop",
@@ -414,6 +424,7 @@ function Inspector({
         "Closing montage",
         <>
           {toggle("montage", "Enable montage")}
+          {toggle("wideOnly", "Horizontal photos only")}
           {select("transition", "Transition", [
             "Hard cut",
             "Camera through memory",
@@ -444,7 +455,8 @@ function Inspector({
                   : "Select memories to include. Empty uses all."}
               </small>
               <div className="order">
-                {p.photos.map((m, i) => {
+                {slideshow(p).map((i) => {
+                  const m = p.photos[i];
                   const n = p.selection.indexOf(m.id!);
                   return (
                     <button
@@ -553,7 +565,7 @@ function Inspector({
           {p.sync === "Seconds"
             ? range("interval", "Spawn interval (s)", 0, 2, 0.01)
             : range("spawnRate", "Groups per beat", 0.5, 8, 0.25)}
-          {spawner(p)(Math.ceil((p.photos.length * p.density) / 100) - 1) >=
+          {spawner(p)(arrange(p).length - 1) >=
             (p.montage ? p.drop : p.end) && (
             <small>
               Some cards are scheduled after the flight. Shorten the interval or
@@ -616,11 +628,18 @@ const useLoading = create(() => true);
 const loading = (busy: boolean) => useLoading.setState(busy);
 // Materialize each texture once. Chrome can otherwise change sampling
 // after drawing a decoded bitmap at different scales during seeking.
-function texture(item: Memory) {
-  const { width, height } = item.bitmap;
+function texture(item: Memory, wide = false) {
+  const { width } = item.bitmap;
+  const height = wide ? Math.round(width / 1.5) : item.bitmap.height;
   const surface = new OffscreenCanvas(width, height);
-  surface.getContext("2d")!.drawImage(item.bitmap, 0, 0);
-  return { ...item, bitmap: surface.transferToImageBitmap() };
+  surface
+    .getContext("2d")!
+    .drawImage(item.bitmap, 0, (height - item.bitmap.height) / 2);
+  return {
+    ...item,
+    aspect: wide ? width / height : item.aspect,
+    bitmap: surface.transferToImageBitmap(),
+  };
 }
 function prepare(items: Memory[], repeat = false) {
   const result: Memory[] = [];
@@ -631,7 +650,8 @@ function prepare(items: Memory[], repeat = false) {
     }
     if (repeat)
       for (const item of items)
-        result.push({ ...texture(item), id: -item.id! });
+        // The samples are portrait. Crop the second set for the slideshow.
+        result.push({ ...texture(item, true), id: -item.id! });
     return result;
   } catch (error) {
     for (const item of result) item.bitmap.close();
@@ -692,6 +712,8 @@ function Workspace() {
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [busy]);
+  const wide = photos.filter(isWide).length,
+    tall = photos.length - wide;
   const demo = photos.length > 0 && photos.every((photo) => !photo.file);
   useEffect(() => {
     if (initialized) return;
@@ -703,7 +725,7 @@ function Workspace() {
           all.forEach((i) => i.bitmap.close());
           return;
         }
-        set({ hero: all.shift(), photos: all });
+        set({ hero: all.shift(), photos: mixShapes(all) });
         resetHistory();
       })
       .catch(() => message("Add photos to start."))
@@ -821,6 +843,15 @@ function Workspace() {
           ? "These are samples. Import 10–40 of your own photos and videos to replace them."
           : "Import 10–40 photos and videos. Drag to reorder, or select one to adjust its framing or trim."}
       </p>
+      {project.montage && project.wideOnly && (
+        <p role="note">
+          <strong>Required:</strong> add horizontal photos for the slideshow.
+          Vertical and square ones appear only in the opening flight.
+          {!demo &&
+            photos.length > 0 &&
+            ` You have ${wide} horizontal and ${tall} vertical or square.`}
+        </p>
+      )}
       <div className="row">
         <button
           className="primary"
@@ -836,6 +867,14 @@ function Workspace() {
           Auto arrange
         </button>
         <button
+          disabled={busy || !tall || !wide}
+          onClick={() => {
+            set({ photos: mixShapes(photos), wideOnly: true });
+          }}
+        >
+          Mix vertical and horizontal
+        </button>
+        <button
           disabled={busy || photos.length < 2}
           onClick={() => change(shuffle(photos))}
         >
@@ -845,6 +884,12 @@ function Workspace() {
           Remove all
         </button>
       </div>
+      {project.montage && project.wideOnly && !wide && photos.length > 0 && (
+        <p role="alert">
+          Add at least 1 horizontal photo to get a slideshow. Until then, the
+          flight runs to the ending.
+        </p>
+      )}
       <div className="photos">
         {photos.map((photo, i) => (
           <div
@@ -872,10 +917,20 @@ function Workspace() {
             >
               <img draggable={false} src={photo.thumb} alt={photo.name} />
               <b>{i + 1}</b>
-              {!photo.clip && <span className="duration">Photo</span>}
+              {!photo.clip && (
+                <span className="duration">
+                  {project.montage && project.wideOnly && !isWide(photo)
+                    ? "Flight only"
+                    : "Photo"}
+                </span>
+              )}
               {photo.clip && (
                 <span className="duration">
                   ▶ {photo.clip.duration.toFixed(1)}s
+                  {project.montage &&
+                    project.wideOnly &&
+                    !isWide(photo) &&
+                    " · Flight only"}
                 </span>
               )}
             </button>
@@ -1015,7 +1070,7 @@ function Workspace() {
               ],
               [
                 "Collect meaningful memories",
-                "Mix portraits, wide landscapes, small details and short moving clips.",
+                "Mix vertical and horizontal shots in the flight. Keep enough horizontal ones to fill the slideshow.",
               ],
               [
                 "Build depth and rhythm",
@@ -1052,33 +1107,36 @@ function Workspace() {
 }
 
 function MontageMedia() {
-  const { photos, selection } = useRecap();
+  const p = useRecap(),
+    { photos, selection } = p;
   return (
     <details className="closing">
       <summary>Choose montage photos</summary>
       <p>
         Select memories in the order you want them to appear. Clear the
-        selection to use all memories.
+        selection to use all {p.wideOnly ? "horizontal " : ""}memories.
       </p>
       <div className="order">
-        {photos.map((m, i) => (
-          <button
-            key={m.id}
-            aria-label={"Memory " + (i + 1)}
-            aria-pressed={selection.includes(m.id!)}
-            onClick={() =>
-              set({
-                order: "Subset",
-                selection: selection.includes(m.id!)
-                  ? selection.filter((id) => id !== m.id)
-                  : [...selection, m.id!],
-              })
-            }
-          >
-            <img width="38" src={m.thumb} alt="" />
-            {i + 1}
-          </button>
-        ))}
+        {slideshow(p)
+          .map((i) => [photos[i], i] as const)
+          .map(([m, i]) => (
+            <button
+              key={m.id}
+              aria-label={"Memory " + (i + 1)}
+              aria-pressed={selection.includes(m.id!)}
+              onClick={() =>
+                set({
+                  order: "Subset",
+                  selection: selection.includes(m.id!)
+                    ? selection.filter((id) => id !== m.id)
+                    : [...selection, m.id!],
+                })
+              }
+            >
+              <img width="38" src={m.thumb} alt="" />
+              {i + 1}
+            </button>
+          ))}
       </div>
     </details>
   );
@@ -1138,7 +1196,7 @@ function Adjust({
     return () => pool.dispose();
   }, [item, p, hero]);
   if (!item) return null;
-  const aspect = item.aspect || 1;
+  const aspect = cardAspect(item);
   const [w, h] =
     hero || p.landscape
       ? formats[hero ? p.format : "16:9"]

@@ -1,6 +1,8 @@
 import { grainLayer } from "../engine/grain.ts";
 import {
   arrange,
+  hasMontage,
+  held,
   phase,
   montagePlan,
   cameraAt,
@@ -224,10 +226,11 @@ function title(
     (ending
       ? smooth((t - p.end) / 0.25)
       : 1 - smooth((t - p.end + p.titleOut) / p.titleOut));
+  const montage = hasMontage(p);
   const grow =
-    p.montage && p.bigTitle && !ending ? smooth((t - p.drop + 0.3) / 0.6) : 0;
+    montage && p.bigTitle && !ending ? smooth((t - p.drop + 0.3) / 0.6) : 0;
   const leave =
-    p.montage && !p.bigTitle && !ending
+    montage && !p.bigTitle && !ending
       ? 1 - smooth((t - p.drop + 0.35) / 0.35)
       : 1;
   const size =
@@ -341,7 +344,7 @@ export async function renderYearRecapFrame(
       : 1;
   const scene = !ending && (!active || (!index && mix < 1));
   const cards = scene ? visibleCards(p, time, w, h) : [];
-  const resolve = p.montage ? 1 : 1 - smooth((time - p.end + 0.55) / 0.55);
+  const resolve = hasMontage(p) ? 1 : 1 - smooth((time - p.end + 0.55) / 0.55);
   const requests: Request[] = [];
   function need(
     media: Memory,
@@ -419,10 +422,11 @@ export async function renderYearRecapFrame(
       alpha,
     );
   }
+  const holding = held(p);
   const layers = active
     ? [...(index > 0 && mix < 1 ? shot(index - 1, 1) : []), ...shot(index, mix)]
-    : ending && p.ending === "Hold memory" && p.photos.length
-      ? panels([Math.min(p.last, p.photos.length) - 1], time, 1)
+    : ending && p.ending === "Hold memory" && holding !== undefined
+      ? panels([holding], time, 1)
       : [];
   // Dissolve the last shot into the ending rather than snapping back.
   if (ending && plan.length && p.accent === "Crossfade") {
@@ -553,9 +557,9 @@ export async function renderYearRecapFrame(
       const frame = previewing ? source(media, key) : await read(media, key);
       // Full-frame shots keep drifting so the move into the slideshow does not
       // stop dead. The first one starts at exactly the size the camera reached.
-      const held = Math.max(0, time - Math.max(spawn, p.drop));
+      const shown = Math.max(0, time - Math.max(spawn, p.drop));
       const drift =
-        spawn === time ? 1 : 1 + (0.028 * held * held) / (held + 0.35);
+        spawn === time ? 1 : 1 + (0.028 * shown * shown) / (shown + 0.35);
       const s =
         Math.min(frame.width / a, frame.height / b) / media.zoom / drift;
       ctx.globalAlpha = alpha;
