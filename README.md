@@ -8,7 +8,7 @@ Template Studio runs locally in the browser. Pick a template at `/`, or open Gri
 
 Work through three tabs. Tap one or slide the white thumb across.
 
-1. **Import** holds your 10–40 photos or clips and the hero background. The first batch replaces the demo memories. Choose a thumbnail to frame it or trim its clip. The optional soundtrack controls beat detection and provides the only exported audio. Background sound is a preview aid.
+1. **Import** holds your 10–40 photos or clips and the hero background. The first batch replaces the demo memories. Choose a thumbnail to frame it or trim its clip. The optional soundtrack controls beat detection and provides the only exported audio. Any sample rate works, and surround files are mixed to stereo. Background sound is a preview aid.
 2. **Edit** starts with Quick settings: aspect ratio, creative preset, film grain, year text, font, large montage title and duration. Photo frame size, card entrance, title details and the ending follow.
 3. **Export** shows every export setting on the page. Choose Landscape in 9:16 there for a vertical reel with black bands. A render continues if you open another tab.
 

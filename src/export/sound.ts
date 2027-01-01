@@ -14,8 +14,6 @@ export function region(s: Settings, a: Track, rate: number) {
 }
 export type PCM = { channels: Float32Array[]; rate: number };
 export async function audioConfig(s: Settings, rate: number) {
-  if (![44100, 48000].includes(rate) || typeof AudioData === "undefined")
-    throw Error("Use 44.1 or 48 kHz device audio, or uncheck Include audio.");
   const config = {
     codec: s.webm ? "opus" : "mp4a.40.2",
     bitrate: s.audioRate,
@@ -23,6 +21,7 @@ export async function audioConfig(s: Settings, rate: number) {
     numberOfChannels: 2,
   };
   if (
+    typeof AudioData === "undefined" ||
     typeof AudioEncoder === "undefined" ||
     !(await AudioEncoder.isConfigSupported(config).catch(() => null))?.supported
   )
@@ -36,7 +35,7 @@ export function prepare(buffer: AudioBuffer, a: Track, s: Settings): PCM {
   const { first, length } = region(s, a, rate);
   if (!length || length > rate * 300 || buffer.numberOfChannels > 2)
     throw Error(
-      "Select up to five minutes of overlapping mono or stereo music, or uncheck Include audio.",
+      "Select up to five minutes of overlapping music, or uncheck Include audio.",
     );
   const channels = Array.from({ length: buffer.numberOfChannels }, (_, i) => {
     const data = new Float32Array(length);

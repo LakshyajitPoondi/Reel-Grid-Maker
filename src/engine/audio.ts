@@ -50,12 +50,24 @@ export function release(old?: Sound) {
     void old.ctx.close();
   }
 }
+// Every browser resamples to this on import, and both AAC and Opus accept it.
+const soundRate = 48000;
+function stereo(buffer: AudioBuffer) {
+  const mix = new OfflineAudioContext(2, buffer.length, buffer.sampleRate);
+  const source = mix.createBufferSource();
+  source.buffer = buffer;
+  source.connect(mix.destination);
+  source.start();
+  return mix.startRendering();
+}
 export async function decodeSound(file: File): Promise<Sound> {
   if (!file.size) throw Error("Cannot decode an empty audio file.");
-  const ctx = new AudioContext();
+  // The default is the audio device's own rate, which encoders may not accept.
+  const ctx = new AudioContext({ sampleRate: soundRate });
   try {
-    const buffer = await ctx.decodeAudioData(await file.arrayBuffer());
+    let buffer = await ctx.decodeAudioData(await file.arrayBuffer());
     if (buffer.duration < 0.01) throw Error();
+    if (buffer.numberOfChannels > 2) buffer = await stereo(buffer);
     const gain = ctx.createGain();
     gain.connect(ctx.destination);
     return { ctx, gain, buffer };

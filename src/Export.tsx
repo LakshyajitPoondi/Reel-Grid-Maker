@@ -177,7 +177,7 @@ export default function Export({
           buffer.numberOfChannels > 2
         )
           throw Error(
-            "Select up to five minutes of overlapping mono or stereo music, or uncheck Include audio.",
+            "Select up to five minutes of overlapping music, or uncheck Include audio.",
           );
         await audioConfig(settings, buffer.sampleRate);
       }
