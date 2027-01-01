@@ -13,7 +13,7 @@
   --on: #30b657;
   --alert: #ffbdae;
 
-  --text-display: clamp(44px, 4.6vw, 88px);
+  --text-display: clamp(44px, 5.7vw, 88px);
   --text-title: clamp(34px, 4vw, 54px);
   --text-heading: 18px;
   --text-body: 16px;
@@ -22,6 +22,7 @@
   --text-meta: 12px;
 
   --radius-card: 16px;
+  --radius-tile: clamp(20px, 2.2vw, 34px);
   --radius-control: 10px;
   --radius-segment: 7px;
 
@@ -582,15 +583,16 @@ select {
   color: #eee;
 }
 
-/* Home: full-bleed gallery */
+/* Home: a centred row of square cards */
 #root:has(.home) {
   max-width: none;
   padding: 0;
 }
 .home {
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
+  --gutter: clamp(16px, 3.8vw, 58px);
+  max-width: calc(1420px + 2 * var(--gutter));
+  margin: auto;
+  padding-bottom: 48px;
 }
 .home nav {
   display: flex;
@@ -600,14 +602,14 @@ select {
 }
 .home nav a {
   padding: 12px 0;
-  font-size: var(--text-body);
+  font-size: 18px;
   font-weight: 500;
   color: var(--text);
   text-decoration: none;
 }
 .home nav .wordmark {
   margin-right: auto;
-  font-size: 21px;
+  font-size: 23px;
   font-weight: 600;
   letter-spacing: -0.03em;
   white-space: nowrap;
@@ -645,11 +647,10 @@ select {
   line-height: 28px;
 }
 .gallery {
-  flex: 1;
   display: grid;
-  grid-template-columns: 2fr 1fr;
-  grid-auto-rows: minmax(560px, 1fr);
-  gap: 3px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(12px, 1.6vw, 24px);
+  padding: 0 var(--gutter);
 }
 .tile {
   position: relative;
@@ -657,14 +658,16 @@ select {
   flex-direction: column;
   justify-content: flex-end;
   min-width: 0;
-  padding: 24px 20px;
+  /* Square, but short enough to keep the labels on screen. */
+  aspect-ratio: 1;
+  width: 100%;
+  max-height: max(420px, calc(100svh - 300px));
+  padding: clamp(20px, 2.4vw, 36px);
   overflow: hidden;
+  border-radius: var(--radius-tile);
   color: var(--text);
   text-decoration: none;
   isolation: isolate;
-}
-.tile:first-child {
-  padding-left: var(--gutter);
 }
 .tile video {
   position: absolute;
@@ -682,10 +685,10 @@ select {
   background: linear-gradient(transparent, #000c);
 }
 .tile h2 {
-  font-size: 22px;
+  font-size: clamp(20px, 1.8vw, 26px);
   font-weight: 600;
   letter-spacing: -0.03em;
-  line-height: 28px;
+  line-height: 1.3;
 }
 .tile p {
   margin: 0;
@@ -694,7 +697,7 @@ select {
   color: #e5e5e5;
 }
 .tile:focus-visible {
-  outline-offset: -4px;
+  outline-offset: 4px;
 }
 @media (hover: hover) {
   .tile:hover h2 {
@@ -747,7 +750,7 @@ select {
   }
   .gallery {
     grid-template-columns: minmax(0, 1fr);
-    grid-auto-rows: 125vw;
+    gap: 16px;
   }
   .guide > div {
     grid-template-columns: 1fr;
