@@ -48,24 +48,25 @@ Write in sentence case: "Grid reel maker", "Auto arrange", "Advanced editor". No
 
 - Space in steps of 4: 4, 8, 12, 16, 20, 24, 28, 48, 64.
 - 8px between buttons, 12px between settings, 16px inside a card, 20px between cards, 28px between columns.
-- `--radius-card` 16px for cards and the preview. `--radius-control` 10px for controls. `--radius-segment` 7px inside a segmented control.
+- `--radius-card` 16px for cards and the preview. `--radius-tile` 20–34px for home tiles. `--radius-control` 10px for controls. `--radius-segment` 7px inside a segmented control.
 - `--control` 44px is the height of every button, select and input in a quick editor.
-- Content is at most 1248px wide and centred. Only the home gallery and the advanced editors run wider.
+- Content is at most 1248px wide and centred. The home page runs to 1420px, and the advanced editors wider.
 
 ## Pages
 
 ### Home
 
 ```
-Template Studio                     Year recap  Grid reel maker  ❚❚
-Make a reel                          Pick one and add your photos…
-┌──────────────────────────────┬───────────────┐
-│ moving preview               │ moving preview│   3px gaps, edge to edge
-│ Name                         │ Name          │
-│ What you add                 │ What you add  │
-└──────────────────────────────┴───────────────┘
+Template Studio          Year recap  Grid reel maker  ❚❚
+Make a reel                   Pick one and add your photos…
+╭───────────────────────╮  ╭───────────────────────╮
+│ moving preview        │  │ moving preview        │   24px gap, square
+│ Name                  │  │ Name                  │
+│ What you add          │  │ What you add          │
+╰───────────────────────╯  ╰───────────────────────╯
 ```
 
+- Tiles are equal rounded squares that line up with the nav and headline. On short screens they lose height so the labels stay visible. They stack at 600px.
 - Each tile is one link. The whole tile opens the template.
 - Each tile plays a muted loop of the real output. No stock footage or mock-ups.
 - The button in the top bar pauses every preview. Previews start paused when the visitor asks for reduced motion.
@@ -131,5 +132,5 @@ Dense, single-screen layout. It uses `<Header compact>`, the same colours, borde
 1. Add its route in `src/main.tsx` and its entry in `src/Home.tsx`.
 2. Build the editor from `<Header>`, `<TemplatePreview>` and `.steps`. Start with the media step and end with Export.
 3. Add the template to `scripts/previews.mjs` and run `pnpm previews` to make its loop and poster.
-4. With three or more templates, change `.gallery` to `2fr 1fr 1fr` and let the first tile span two rows.
+4. With three or more templates, change `.gallery` to three columns on wide screens. Keep the tiles square and equal.
 5. Check it at 375, 768, 1360 and 2000px wide.
