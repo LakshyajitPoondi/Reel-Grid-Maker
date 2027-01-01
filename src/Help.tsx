@@ -10,7 +10,7 @@ const notes: Record<string, string> = {
   "Field of view (°)":
     "A wide lens shows more surrounding memories. A narrow lens enlarges nearby details.",
   "Memory density":
-    "Choose how many of your ordered memories appear during flight.",
+    "Choose how many of your ordered memories appear during flight. Vertical ones always appear when the slideshow is horizontal only.",
   "Central exclusion":
     "Increase the radius around the optical axis to leave space for a face or title.",
   "Overlap allowance":
@@ -26,6 +26,8 @@ const notes: Record<string, string> = {
     "Keep the year on screen through the slideshow, grown to fill the frame. Turn it off to fade the title out as the slideshow begins.",
   "Closing montage":
     "Switch from floating cards to beat-matched full-screen or split-screen cuts.",
+  "Horizontal photos only":
+    "Keep vertical and square memories in the opening flight and out of the slideshow. Turn it off to let every shape fill the frame.",
   "Export framing":
     "Centre the landscape scene in a vertical reel with black bands. Viewer controls never appear in exports.",
   Standard:

@@ -6,7 +6,9 @@ Template Studio runs locally in the browser. Pick a template at `/`, or open Gri
 
 ## Year Recap
 
-Choose a hero shot, import 10–40 photos or clips and pick Memory Orbit, Memory Tunnel, Editor's Recap or Nostalgia. The first batch replaces the demo memories. Choose a thumbnail to frame it or trim its clip. The optional soundtrack controls beat detection and provides the only exported audio. Background sound is a preview aid. Choose Landscape in 9:16 for a vertical reel with black bands.
+Choose a hero shot, import 10–40 photos or clips and pick Memory Orbit, Memory Tunnel, Editor's Recap or Nostalgia. The first batch replaces the demo memories. Choose a thumbnail to frame it or trim its clip. The optional soundtrack controls beat detection and provides the only exported audio. Background sound is a preview aid. Memories can be any shape. Vertical and square ones appear only in the opening flight, because the slideshow after it requires horizontal photos or clips. Mix vertical and horizontal spreads both shapes through the flight. Turn off Horizontal photos only under Timing and ending to let every shape into the slideshow.
+
+Choose Landscape in 9:16 for a vertical reel with black bands.
 
 Typography in Quick mode has the title text, 21 fonts, size, colour and the large montage title.
 

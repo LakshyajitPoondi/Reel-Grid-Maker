@@ -3,6 +3,10 @@ import assert from "node:assert/strict";
 import {
   initial,
   arrange,
+  held,
+  mixShapes,
+  montagePlan,
+  phase,
   project,
   cameraAt,
   modes,
@@ -78,4 +82,62 @@ test("Depth order, deterministic entrances and culling across formats", () => {
       assert.deepEqual(at(5), a);
     }
   }
+});
+
+const mixed = (shapes: number[]) => ({
+  ...initial,
+  photos: shapes.map((aspect, id) => ({ id: id + 1, aspect }) as Photo),
+});
+test("Vertical and square memories fly but never fill the frame", () => {
+  const shapes = [0.5625, 1.5, 1, 1.78, 0.75, 1.33, 0.8, 1.6];
+  const base = mixed(shapes);
+  for (const order of ["Shuffle", "Memory order", "Subset", "Custom"])
+    for (const layout of ["Full frame", "Auto Mix"]) {
+      const q = { ...base, order, layout, selection: [1, 3, 4] };
+      const ids = montagePlan(q).flatMap((c) => c.ids);
+      assert.ok(ids.length);
+      assert.ok(ids.every((i) => shapes[i] > 1));
+      assert.ok(
+        montagePlan({ ...q, wideOnly: false })
+          .flatMap((c) => c.ids)
+          .some((i) => shapes[i] <= 1),
+      );
+    }
+  for (let last = 1; last <= 8; last++)
+    assert.ok(shapes[held({ ...base, last })!] > 1);
+  // Thinning the flight must not drop a memory that has nowhere else to go.
+  const flown = arrange({ ...base, density: 30 }).map((c) => c.mediaId);
+  assert.deepEqual(
+    flown.filter((i) => shapes[i] <= 1),
+    [0, 2, 4, 6],
+  );
+  assert.equal(flown.length, 6);
+});
+test("Without horizontal memories the flight runs to the ending", () => {
+  const q = mixed([0.5625, 0.75, 1]);
+  assert.deepEqual(montagePlan(q), []);
+  assert.equal(phase(q, q.drop + 1), "Flight");
+  assert.deepEqual(
+    cameraAt(q, q.drop + 1),
+    cameraAt({ ...q, montage: false }, q.drop + 1),
+  );
+});
+test("Cards keep their shape and extreme ones stay readable", () => {
+  for (const [aspect, shown] of [
+    [0.5625, 0.5625],
+    [0.8, 0.8],
+    [1.78, 1.78],
+    [6, 2.4],
+    [0.2, 0.45],
+  ]) {
+    const [card] = arrange(mixed([aspect]));
+    assert.ok(Math.abs(card.width / card.height - shown) < 1e-9);
+  }
+});
+test("Mixing shapes spreads them evenly and keeps every memory", () => {
+  const { photos } = mixed([0.5, 0.5, 0.5, 1.5, 1.5, 1.5]);
+  const result = mixShapes(photos);
+  assert.deepEqual(new Set(result), new Set(photos));
+  for (let i = 0; i < 6; i += 2)
+    assert.notEqual(result[i].aspect, result[i + 1].aspect);
 });

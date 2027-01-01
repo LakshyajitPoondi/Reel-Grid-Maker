@@ -93,6 +93,8 @@ export const initial = {
   drop: 9.5,
   end: 13,
   montage: true,
+  // Keep vertical and square memories in the flight, out of the slideshow.
+  wideOnly: true,
   transition: "Hard cut",
   cuts: 2,
   cutSeconds: 0.25,
@@ -129,6 +131,55 @@ export function smooth(n: number) {
   const u = clamp(n);
   return u * u * (3 - 2 * u);
 }
+// Files carry their shape as `aspect`. Extreme panoramas and tall screenshots
+// are trimmed so a card never turns into a sliver.
+export const aspectOf = (m: Memory) =>
+  m.aspect ?? (m.bitmap ? m.bitmap.width / m.bitmap.height : 1);
+export const cardAspect = (m: Memory) =>
+  Math.min(2.4, Math.max(0.45, aspectOf(m)));
+export const isWide = (m: Memory) => aspectOf(m) > 1;
+// Indexes of the memories that may fill the frame after the flight.
+export function slideshow(p: YearRecapProject) {
+  const all = p.photos.map((_, i) => i);
+  return p.wideOnly ? all.filter((i) => isWide(p.photos[i])) : all;
+}
+// With nothing to show, the flight runs on to the ending instead.
+export const hasMontage = (p: YearRecapProject) =>
+  p.montage &&
+  (!p.wideOnly || !p.photos.length || p.photos.some(isWide));
+// The held memory fills the frame too, so step on to the next one allowed.
+export function held(p: YearRecapProject) {
+  const ids = slideshow(p),
+    last = Math.min(p.last, p.photos.length) - 1;
+  return ids.find((i) => i >= last) ?? ids.at(-1);
+}
+// Density thins out the memories that return in the slideshow. Vertical ones
+// have no other place to appear, so they always fly.
+export function flying(p: YearRecapProject) {
+  const wide = slideshow(p),
+    count = Math.ceil((wide.length * p.density) / 100);
+  if (wide.length === p.photos.length) return wide.slice(0, count);
+  const kept = new Set(
+    Array.from(
+      { length: count },
+      (_, i) => wide[Math.floor((i * wide.length) / count)],
+    ),
+  );
+  return p.photos
+    .map((_, i) => i)
+    .filter((i) => !isWide(p.photos[i]) || kept.has(i));
+}
+// Spread both shapes evenly through the order, keeping each one's sequence.
+export function mixShapes(photos: Memory[]) {
+  const place = (items: Memory[]) =>
+    items.map((m, i) => ({ m, at: (i + 0.5) / items.length }));
+  return [
+    ...place(photos.filter(isWide)),
+    ...place(photos.filter((m) => !isWide(m))),
+  ]
+    .sort((a, b) => a.at - b.at)
+    .map((v) => v.m);
+}
 function travel(p: YearRecapProject) {
   return p.mode === "Gentle drift"
     ? 0
@@ -137,7 +188,8 @@ function travel(p: YearRecapProject) {
         (p.mode === "Cinematic push-in" ? 1.15 : 1);
 }
 export function cameraAt(p: YearRecapProject, time: number): Camera {
-  const raw = (time - p.flight) / ((p.montage ? p.drop : p.end) - p.flight);
+  const montage = hasMontage(p);
+  const raw = (time - p.flight) / ((montage ? p.drop : p.end) - p.flight);
   // Leave rest gradually. The first 15% of the flight ramps up the speed.
   const ramp = 0.15,
     n = clamp(raw);
@@ -146,7 +198,7 @@ export function cameraAt(p: YearRecapProject, time: number): Camera {
   const v = u ** p.acceleration;
   // Coast through the cut so cards dissolving into the montage keep moving.
   const coast =
-    p.montage && raw > 1
+    montage && raw > 1
       ? ((raw - 1) * p.acceleration * (1 - p.easing)) / (1 - ramp / 2)
       : 0;
   const progress = v + (smooth(v) - v) * p.easing + coast;
@@ -204,17 +256,15 @@ export function arrange(p: YearRecapProject) {
   let state = p.seed;
   const rand = () =>
     (state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 4294967296;
-  const count = Math.ceil((p.photos.length * p.density) / 100);
+  const ids = flying(p),
+    count = ids.length;
   const planes: MemoryPlane[] = [];
   // Stratified depth with a low-discrepancy angular sequence. Spread each
   // successive shell around the optical axis, adapting to the sensor shape.
   const spawn = spawner(p);
   const start = rand() * Math.PI * 2;
   for (let i = 0; i < count; i++) {
-    const photo = p.photos[i],
-      aspect = p.landscape
-        ? 16 / 9
-        : (photo.aspect ?? photo.bitmap.width / photo.bitmap.height);
+    const aspect = p.landscape ? 16 / 9 : cardAspect(p.photos[ids[i]]);
     const layer = (i + rand() * 0.65) / count;
     const z =
       6 +
@@ -232,7 +282,7 @@ export function arrange(p: YearRecapProject) {
       height = width / aspect;
     const fit = Math.min(1, (size * 0.96) / height);
     planes.push({
-      mediaId: i,
+      mediaId: ids[i],
       position: {
         x: (Math.cos(angle) * radius * w) / short,
         y: (Math.sin(angle) * radius * h) / short,
@@ -294,17 +344,17 @@ export function phase(p: YearRecapProject, t: number) {
       ? "Buildup"
       : t >= p.end
         ? "Ending"
-        : p.montage && t >= p.drop
+        : hasMontage(p) && t >= p.drop
           ? "Montage"
           : "Flight";
 }
 export function montagePlan(p: YearRecapProject) {
   const plan: { time: number; ids: number[] }[] = [];
-  if (!p.montage || !p.photos.length) return plan;
-  const all = p.photos.map((_, i) => i);
+  const all = slideshow(p);
+  if (!p.montage || !all.length) return plan;
   const selected = p.selection
     .map((id) => p.photos.findIndex((v) => v.id === id))
-    .filter((i) => i >= 0);
+    .filter((i) => all.includes(i));
   const order =
     p.order === "Subset"
       ? [...new Set(selected)]

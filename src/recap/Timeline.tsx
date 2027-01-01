@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Field, Toggle } from "../Fields";
-import { arrange, montagePlan } from "./scene";
+import { arrange, hasMontage, montagePlan } from "./scene";
 import { pausePreview } from "./player";
 import { useLayoutEffect, useRef } from "react";
 import { events, playhead, jump, notice, useRecap } from "./player";
@@ -19,6 +19,7 @@ export function Timeline({ advanced = false }: { advanced?: boolean }) {
     message = notice(),
     cursor = useRef<HTMLDivElement>(null),
     wave = useRef<HTMLCanvasElement>(null);
+  const montage = hasMontage(p);
   const plan = montagePlan(p);
   const beats: number[] = [];
   if (advanced && p.sync !== "Seconds") {
@@ -47,7 +48,7 @@ export function Timeline({ advanced = false }: { advanced?: boolean }) {
     ["Build", p.build],
     ["Flight", p.flight],
   ];
-  if (p.montage) phases.push(["Cuts", p.drop]);
+  if (montage) phases.push(["Cuts", p.drop]);
   phases.push(["End", p.end]);
   useLayoutEffect(() => {
     const c = wave.current!,
@@ -194,7 +195,7 @@ export function Timeline({ advanced = false }: { advanced?: boolean }) {
             {markers.map(
               (key, i) =>
                 (advanced || key === "drop") &&
-                (key !== "drop" || p.montage) && (
+                (key !== "drop" || montage) && (
                   <button
                     key={key}
                     title={"Drag " + key + " start"}
@@ -227,7 +228,7 @@ export function Timeline({ advanced = false }: { advanced?: boolean }) {
               <div className="events" aria-label="Memory events">
                 <small>Memories</small>
                 {arrange(p)
-                  .filter((c) => c.spawnTime < (p.montage ? p.drop : p.end))
+                  .filter((c) => c.spawnTime < (montage ? p.drop : p.end))
                   .map((c) => (
                     <button
                       key={c.mediaId}
@@ -269,7 +270,7 @@ export function Timeline({ advanced = false }: { advanced?: boolean }) {
                       width: pct(
                         Math.max(
                           0,
-                          (p.montage && !p.bigTitle ? p.drop : p.end) -
+                          (montage && !p.bigTitle ? p.drop : p.end) -
                             p.titleIn,
                         ),
                       ),
@@ -300,7 +301,7 @@ export function Timeline({ advanced = false }: { advanced?: boolean }) {
       )}
       <small>
         {p.duration}s{" "}
-        {p.montage &&
+        {montage &&
           " · Montage at " +
             p.drop.toFixed(2) +
             "s · Drag the gold marker"}{" "}
