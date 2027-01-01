@@ -11,6 +11,8 @@ const notes: Record<string, string> = {
     "A wide lens shows more surrounding memories. A narrow lens enlarges nearby details.",
   "Memory density":
     "Choose how many of your ordered memories appear during flight. Vertical ones always appear when the slideshow is horizontal only.",
+  "Photo frame size (%)":
+    "Make every floating photo larger or smaller. Large frames overlap more when you add many memories.",
   "Central exclusion":
     "Increase the radius around the optical axis to leave space for a face or title.",
   "Overlap allowance":

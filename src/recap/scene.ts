@@ -274,7 +274,7 @@ export function arrange(p: YearRecapProject) {
     const angle = start + i * 2.399963 + (rand() - 0.5) * 0.32 * p.spread;
     const radius = p.exclusion + rand() * 1.05 * p.spread + layer * 0.85;
     const size =
-      2.45 *
+      3.1 *
       Math.min(1, Math.sqrt((22 * p.overlap) / count)) *
       p.size *
       (1 + (rand() * 2 - 1) * p.variation);

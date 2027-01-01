@@ -286,7 +286,64 @@ select {
   gap: 8px;
 }
 
-/* Steps: numbered cards, one job each */
+/* Stages: one pill that switches between the parts of an editor */
+.stages {
+  position: relative;
+  display: flex;
+  padding: 3px;
+  border: 1px solid var(--edge);
+  border-radius: 99px;
+  background: var(--card);
+  touch-action: pan-y;
+  user-select: none;
+}
+.stages > span {
+  position: absolute;
+  inset: 3px auto 3px 3px;
+  border-radius: 99px;
+  background: white;
+  transition: transform 0.15s ease-out;
+}
+.stages[data-dragging] > span {
+  transition: none;
+}
+.stages button,
+.stages button:hover:enabled {
+  flex: 1 1 0;
+  z-index: 1;
+  min-height: var(--control);
+  padding: 0;
+  border: 0;
+  border-radius: 99px;
+  background: none;
+  font-size: var(--text-control);
+  color: var(--secondary);
+  transition: color 0.15s ease-out;
+}
+.stages button:hover:enabled {
+  color: var(--text);
+}
+.stages button[data-lit],
+.stages button[data-lit]:hover:enabled {
+  color: black;
+}
+/* The pill already gives the order, so its cards are not numbered. */
+.steps.staged h2::before {
+  content: none;
+}
+.steps > .next {
+  justify-self: end;
+  min-height: var(--control);
+  padding: 0 20px;
+  font-size: var(--text-control);
+}
+@media (prefers-reduced-motion: reduce) {
+  .stages * {
+    transition: none !important;
+  }
+}
+
+/* Steps: cards, one job each */
 .steps {
   display: grid;
   gap: 20px;

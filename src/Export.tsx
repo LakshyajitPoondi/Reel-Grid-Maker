@@ -1,6 +1,7 @@
 import type { YearRecapProject } from "./recap/scene";
 import { Help } from "./Help";
-import { useState, useEffect, useRef, useMemo } from "react";
+import { Toggle } from "./Fields";
+import { useState, useEffect, useRef, useMemo, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useProject, update } from "./store";
 import { timing } from "./engine/timing";
@@ -27,11 +28,16 @@ function download(url: string, name: string) {
 export default function Export({
   recap,
   advanced = false,
-  close,
+  inline = false,
+  close = () => {},
+  report,
 }: {
   recap?: YearRecapProject;
   advanced?: boolean;
-  close: () => void;
+  // Lay the settings out in the page instead of in a dialog.
+  inline?: boolean;
+  close?: () => void;
+  report?: (running: boolean) => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null),
     controller = useRef<AbortController | null>(null);
@@ -47,18 +53,19 @@ export default function Export({
     total = recap?.duration ?? timing(grid).total;
   const [resolution, setResolution] = useState(1080),
     [custom, setCustom] = useState(size(p.format, 1080)),
-    [fps, setFps] = useState(p.output.fps),
     [quality, setQuality] = useState<keyof typeof qualities>("High"),
     [mbps, setMbps] = useState(""),
-    [audio, setAudio] = useState(!!p.audio && !p.audio.muted),
+    [audio, setAudio] = useState(true),
     [kbps, setKbps] = useState(192),
     [webm, setWebm] = useState(false),
     [range, setRange] = useState(false),
     [from, setFrom] = useState("0"),
     [to, setTo] = useState(String(total)),
-    [name, setName] = useState(
-      (recap ? "Year-Recap-" : "Grid-Studio-") + p.format.replace(":", "x"),
-    );
+    [named, setName] = useState<string>();
+  const fps = p.output.fps,
+    name =
+      named ??
+      (recap ? "Year-Recap-" : "Grid-Studio-") + p.format.replace(":", "x");
   const [support, setSupport] = useState("Checking support…"),
     [sizes, setSizes] = useState<number[]>([]),
     [message, setMessage] = useState(""),
@@ -108,7 +115,7 @@ export default function Export({
     ((settings.bitrate + settings.audioRate) * count) / fps / 8e6;
   const format = webm ? "WebM" : "MP4";
   useEffect(() => {
-    dialog.current!.showModal();
+    dialog.current?.showModal();
     return () => controller.current?.abort();
   }, []);
   useEffect(
@@ -118,6 +125,11 @@ export default function Export({
     [file],
   );
   const running = !!job;
+  useEffect(() => report?.(running), [running]);
+  // A finished file no longer matches once the project changes.
+  useEffect(() => {
+    if (inline) setFile(undefined);
+  }, [recap]);
   useEffect(() => {
     if (!running) return;
     const timer = setInterval(() => setNow(performance.now()), 400);
@@ -230,24 +242,77 @@ export default function Export({
   const percent = job
     ? Math.min(99, Math.floor((job.done * 100) / job.count))
     : 0;
-  return createPortal(
-    <dialog
-      ref={dialog}
-      aria-labelledby="export-title"
-      className="export"
-      onCancel={(e) => {
-        e.preventDefault();
-        if (job) controller.current?.abort();
-        else close();
-      }}
-    >
+  const field = inline ? "setting" : undefined;
+  const row = (label: string, control: ReactNode) => (
+    <label className={field}>
+      {label}
+      {control}
+    </label>
+  );
+  const fine = (
+    <>
+      {row(
+        "Video Mbps",
+        <input
+          type="number"
+          placeholder={"Auto · " + settings.bitrate / 1e6}
+          value={mbps}
+          onChange={(e) => setMbps(e.target.value)}
+        />,
+      )}
+      {row(
+        "Range",
+        <select value={+range} onChange={(e) => setRange(!!+e.target.value)}>
+          <option value={0}>Full composition</option>
+          <option value={1}>Selected region</option>
+        </select>,
+      )}
+      {range && (
+        <>
+          {row(
+            "Start (s)",
+            <input
+              type="number"
+              step=".001"
+              value={from}
+              onChange={(e) => setFrom(e.target.value)}
+            />,
+          )}
+          {row(
+            "End (s)",
+            <input
+              type="number"
+              step=".001"
+              value={to}
+              onChange={(e) => setTo(e.target.value)}
+            />,
+          )}
+        </>
+      )}
+    </>
+  );
+  const audioQuality =
+    include &&
+    row(
+      "Audio quality",
+      <select value={kbps} onChange={(e) => setKbps(+e.target.value)}>
+        {[128, 192, 256].map((n) => (
+          <option key={n} value={n}>
+            {n} kbps
+          </option>
+        ))}
+      </select>,
+    );
+  const full = advanced || inline;
+  const body = (
+    <>
       <h2 id="export-title">
         {file
           ? "Export complete"
           : job
             ? "Exporting " + format
             : "Export video"}{" "}
-        <span>{p.format}</span>
+        {inline ? <small>{p.format}</small> : <span>{p.format}</span>}
       </h2>
       {job ? (
         <>
@@ -263,9 +328,11 @@ export default function Export({
                 " s left"
               : ""}
           </p>
-          <button onClick={() => controller.current?.abort()}>
-            Cancel export
-          </button>
+          <div className={inline ? "row" : undefined}>
+            <button onClick={() => controller.current?.abort()}>
+              Cancel export
+            </button>
+          </div>
         </>
       ) : file ? (
         <>
@@ -273,7 +340,9 @@ export default function Export({
             {file.name} · {(file.bytes / 1e6).toFixed(2)} MB · 100%
           </p>
           <div className="row">
-            <button onClick={close}>Done</button>
+            <button onClick={() => (inline ? setFile(undefined) : close())}>
+              {inline ? "Change settings" : "Done"}
+            </button>
             <button
               className="primary"
               onClick={() => download(file.url, file.name)}
@@ -284,37 +353,65 @@ export default function Export({
         </>
       ) : (
         <>
-          <div className="export-fields">
-            {advanced && (
-              <label>
-                Filename
+          {inline && (
+            <p>Your video is made in this browser. Nothing is uploaded.</p>
+          )}
+          <div className={inline ? "settings" : "export-fields"}>
+            {full &&
+              row(
+                "Filename",
                 <input
+                  type="text"
                   value={name}
                   maxLength={100}
                   onChange={(e) => setName(e.target.value)}
-                />
-              </label>
-            )}
-            {(advanced ||
+                />,
+              )}
+            {(full ||
               webm ||
               (support && support !== "Checking support…") ||
-              message) && (
-              <label>
-                Format
+              message) &&
+              row(
+                "Format",
                 <select
                   value={format}
                   onChange={(e) => setWebm(e.target.value === "WebM")}
                 >
                   <option>MP4</option>
                   <option>WebM</option>
+                </select>,
+              )}
+            {inline && recap && (
+              <div className="setting">
+                <span className="withHelp">
+                  Export framing
+                  <Help name="Export framing" />
+                </span>
+                <select
+                  aria-label="Export framing"
+                  value={+recap.framed}
+                  onChange={(e) => {
+                    const framed = !!+e.target.value;
+                    void import("./recap/player").then(({ useRecap }) =>
+                      useRecap.setState(
+                        framed ? { framed, format: "16:9" } : { framed },
+                      ),
+                    );
+                  }}
+                >
+                  <option value="0">Native</option>
+                  <option value="1">Landscape in 9:16</option>
                 </select>
-              </label>
+              </div>
             )}
-            <label>
-              Resolution
+            {row(
+              "Resolution",
               <select
                 value={resolution}
-                onChange={(e) => setResolution(+e.target.value)}
+                onChange={(e) => {
+                  if (!+e.target.value) setCustom([width, height]);
+                  setResolution(+e.target.value);
+                }}
               >
                 {presets.map((n) => (
                   <option value={n} key={n} disabled={!sizes.includes(n)}>
@@ -322,12 +419,12 @@ export default function Export({
                     {!sizes.includes(n) && sizes.length ? " (unavailable)" : ""}
                   </option>
                 ))}
-                {advanced && <option value={0}>Custom</option>}
-              </select>
-            </label>
+                {full && <option value={0}>Custom</option>}
+              </select>,
+            )}
             {!resolution &&
               ["Width", "Height"].map((label, i) => (
-                <label key={label}>
+                <label key={label} className={field}>
                   {label}
                   <input
                     type="number"
@@ -340,13 +437,12 @@ export default function Export({
                   />
                 </label>
               ))}
-            <label>
-              Frame rate
+            {row(
+              "Frame rate",
               <select
                 value={fps}
                 onChange={(e) => {
                   const fps = +e.target.value;
-                  setFps(fps);
                   if (!recap) update({ output: { ...grid.output, fps } });
                   else
                     void import("./recap/player").then(({ useRecap }) =>
@@ -359,9 +455,9 @@ export default function Export({
                     {n} FPS
                   </option>
                 ))}
-              </select>
-            </label>
-            <div className="qualityField">
+              </select>,
+            )}
+            <div className={field ?? "qualityField"}>
               <span className="withHelp">
                 <label htmlFor="export-quality">Quality</label>
                 <Help name="Quality" />
@@ -377,80 +473,46 @@ export default function Export({
                 ))}
               </select>
             </div>
-            {advanced && (
-              <>
-                <label>
-                  Video Mbps
-                  <input
-                    type="number"
-                    placeholder={"Auto · " + settings.bitrate / 1e6}
-                    value={mbps}
-                    onChange={(e) => setMbps(e.target.value)}
-                  />
-                </label>
-                <label>
-                  Range
-                  <select
-                    value={+range}
-                    onChange={(e) => setRange(!!+e.target.value)}
-                  >
-                    <option value={0}>Full composition</option>
-                    <option value={1}>Selected region</option>
-                  </select>
-                </label>
-                {range && (
-                  <>
-                    <label>
-                      Start (s)
-                      <input
-                        type="number"
-                        step=".001"
-                        value={from}
-                        onChange={(e) => setFrom(e.target.value)}
-                      />
-                    </label>
-                    <label>
-                      End (s)
-                      <input
-                        type="number"
-                        step=".001"
-                        value={to}
-                        onChange={(e) => setTo(e.target.value)}
-                      />
-                    </label>
-                  </>
-                )}
-              </>
-            )}
-            <label className="include">
-              <input
-                type="checkbox"
-                checked={include}
-                disabled={!p.audio || p.audio.muted}
-                onChange={(e) => setAudio(e.target.checked)}
-              />{" "}
-              Include audio{p.audio?.muted ? " (muted)" : ""}
-            </label>
-            {advanced && include && (
-              <label>
-                Audio quality
-                <select value={kbps} onChange={(e) => setKbps(+e.target.value)}>
-                  {[128, 192, 256].map((n) => (
-                    <option key={n} value={n}>
-                      {n} kbps
-                    </option>
-                  ))}
-                </select>
+            {advanced && fine}
+            {!inline ? (
+              <label className="include">
+                <input
+                  type="checkbox"
+                  checked={include}
+                  disabled={!p.audio || p.audio.muted}
+                  onChange={(e) => setAudio(e.target.checked)}
+                />{" "}
+                Include audio{p.audio?.muted ? " (muted)" : ""}
               </label>
+            ) : p.audio && !p.audio.muted ? (
+              <Toggle label="Include audio" value={audio} set={setAudio} />
+            ) : (
+              <small>
+                {p.audio
+                  ? "The soundtrack is muted, so the video will be silent."
+                  : "No soundtrack yet, so the video will be silent. Add one on the Import tab."}
+              </small>
             )}
+            {advanced && audioQuality}
           </div>
+          {inline && (
+            <details>
+              <summary>More export settings</summary>
+              <div className="settings">
+                {fine}
+                {audioQuality}
+              </div>
+            </details>
+          )}
           {advanced && (
             <p>
               WebCodecs · {webm ? "VP8" : "H.264"}
               {include ? (webm ? " + Opus" : " + AAC") : " · silent"}
             </p>
           )}
-          {support || message ? (
+          {inline && !p.photos.length ? (
+            <p role="status">Add photos on the Import tab first.</p>
+          ) : support || message ? (
             <p role="status">{support || message}</p>
           ) : null}
           {!support && (
@@ -464,9 +526,11 @@ export default function Export({
               exported.
             </small>
           )}
-          <small>Photos, music and video stay on this device.</small>
+          {!inline && (
+            <small>Photos, music and video stay on this device.</small>
+          )}
           <div className="row">
-            <button onClick={close}>Done</button>
+            {!inline && <button onClick={close}>Done</button>}
             <button
               className="primary"
               disabled={!!support || !p.photos.length}
@@ -477,6 +541,21 @@ export default function Export({
           </div>
         </>
       )}
+    </>
+  );
+  if (inline) return <div className="exportPanel">{body}</div>;
+  return createPortal(
+    <dialog
+      ref={dialog}
+      aria-labelledby="export-title"
+      className="export"
+      onCancel={(e) => {
+        e.preventDefault();
+        if (job) controller.current?.abort();
+        else close();
+      }}
+    >
+      {body}
     </dialog>,
     document.body,
   );

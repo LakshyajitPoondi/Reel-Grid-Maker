@@ -66,7 +66,7 @@ try {
       return { red, blue };
     });
   };
-  const mix = page.getByRole("button", { name: "Mix vertical and horizontal" });
+  const mix = page.getByRole("button", { name: "Auto arrange" });
   const tall = [
     [1080, 1920],
     [1080, 1350],
@@ -78,7 +78,6 @@ try {
   await add(tall);
   await count(6);
   await page.getByText(/Add at least 1 horizontal photo/).waitFor();
-  assert.ok(await mix.isDisabled());
   assert.ok((await colours(11)).red > 0);
   await shot("vertical");
   await page.getByTitle("Remove background").click();
@@ -115,12 +114,16 @@ try {
     assert.ok(c.blue > 1000 && c.red === 0, t + JSON.stringify(c));
   }
   await shot("slideshow");
+  await page.getByRole("tab", { name: "Edit" }).click();
   await page.getByLabel("Horizontal photos only", { exact: true }).uncheck();
-  assert.equal(await page.getByText("Flight only", { exact: true }).count(), 0);
   let red = 0;
   for (let t = 10.1; t < 12.9; t += 0.2) red += (await colours(t)).red;
   assert.ok(red > 0);
+  await page.getByRole("tab", { name: "Import" }).click();
+  assert.equal(await page.getByText("Flight only", { exact: true }).count(), 0);
+  await page.getByRole("tab", { name: "Edit" }).click();
   await page.getByLabel("Horizontal photos only", { exact: true }).check();
+  await page.getByRole("tab", { name: "Import" }).click();
   for (const width of [320, 390, 768, 1360]) {
     await page.setViewportSize({ width, height: 844 });
     assert.ok(
