@@ -1,6 +1,8 @@
-# Grid Studio
+# Template Studio
 
-Grid Studio runs locally in the browser. Open the template library at `/`, Grid Reel Maker at `/grid`, or Year Recap at `/year-recap`. Use Templates or the editor picker to switch projects without losing edits. Reloading the page clears in-memory work.
+Template Studio runs locally in the browser. Pick a template at `/`, or open Grid reel maker at `/grid` or Year recap at `/year-recap`. Use All templates at the top of an editor to switch projects without losing edits. Reloading the page clears in-memory work.
+
+[DESIGN.md](DESIGN.md) is the standard for every screen. Read it before changing the interface. The home page previews are rendered by the real engines: run `pnpm previews` after changing how a template looks.
 
 ## Year Recap
 
@@ -8,17 +10,17 @@ Choose a hero shot, import 10–40 photos or clips and pick Memory Orbit, Memory
 
 Typography in Quick mode has the title text, 21 fonts, size, colour and the large montage title.
 
-Use Advanced Editor for the camera, card layout, timeline, montage and detailed export settings. Drag a boundary above the waveform to change phase lengths. Select a cut to seek to it. Use Ctrl+Z and Ctrl+Y or the toolbar to undo and redo. Export ranges are separate from preview loops.
+Use Advanced editor for the camera, card layout, timeline, montage and detailed export settings. Drag a boundary above the waveform to change phase lengths. Select a cut to seek to it. Use Ctrl+Z and Ctrl+Y or the toolbar to undo and redo. Export ranges are separate from preview loops.
 
 Use a recent Chrome or Edge over localhost or HTTPS. Run `pnpm test:recap` for playback, then `pnpm build` and `pnpm test:recap-export` for the encoder and production UI. The tests require Playwright Core, Chrome, FFmpeg and FFprobe. The app itself uses local browser codecs. See [verification notes](RECAP-VERIFICATION.md).
 
 ## Grid Engine 2.0
 
-Quick Mode opens with Analog Editorial. Choose 5–20 photos, drag to reorder or choose Auto Arrange, then add music. Auto Arrange considers colour, composition and the tonal range of the framed images. Undo restores the previous order. Randomize transitions keeps the photos in place. Randomize in the photo library shuffles the photos themselves.
+Quick Mode opens with Analog Editorial. Choose 5–20 photos, drag to reorder or choose Auto arrange, then add music. Auto arrange considers colour, composition and the tonal range of the framed images. Undo restores the previous order. Randomize transitions keeps the photos in place. Shuffle in the Photos step reorders the photos themselves.
 
 The default is two beats per photo. At 80 BPM that gives 1.5 seconds between cuts, with about 1.2 seconds of motion. A loop straddles the beginning and end of the movie with the last-to-first flip, so the opening frame can show both images. Disable Loop for a clean first and last frame. Use the soundtrack trim and beat offset to align the music. A seamless visual loop still needs an appropriate audio edit.
 
-In the Advanced Editor, choose Animation and select a pair under Apply to. Lock protects its settings from regeneration and preset changes. Global edits affect unlocked pairs. Changing the frame rate rescales flip lengths and requantizes the composition. Live diagnostics follow the playhead and stay out of the export. Photo lets you trim detected white borders. Choose Classic patterns in Quick Mode to use the earlier pattern, effect and custom sequence tools. Soundtrack's Tiles per beat option also uses the classic grouping system.
+In the Advanced editor, choose Animation and select a pair under Apply to. Lock protects its settings from regeneration and preset changes. Global edits affect unlocked pairs. Changing the frame rate rescales flip lengths and requantizes the composition. Live diagnostics follow the playhead and stay out of the export. Photo lets you trim detected white borders. Choose Classic patterns in Quick Mode to use the earlier pattern, effect and custom sequence tools. Soundtrack's Tiles per beat option also uses the classic grouping system.
 
 The four creative presets use different wave, scoring and timing settings. With Adaptive, smoother tile luminance percentiles, local colour contrast and a seeded spatial field determine the order. Difference compares corresponding OKLab tile colours. Automatic selection considers both images. Moving brightness bias selects a tonal or random order. Shuffle changes the contribution of the seeded field. Coherence controls how strongly nearby tiles move together. Peak shifts the middle waves in time. Wave weighting shifts the share of tiles between early and late groups. Final hit sets the share reserved for the last group. Very short cuts reduce the flip length or wave count to preserve the beat.
 

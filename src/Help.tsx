@@ -20,7 +20,8 @@ const notes: Record<string, string> = {
   "Beat drop (s)": "Place the first montage cut at the musical drop.",
   "Montage start (s)": "Line up the first rapid cut with the musical drop.",
   "Card entrance": "Choose how memories appear as the camera moves.",
-  "Photo flashes": "Add brief white highlights to new memories and allow Flash transitions in the montage.",
+  "Photo flashes":
+    "Add brief white highlights to new memories and allow Flash transitions in the montage.",
   "Large montage title":
     "Keep the year on screen through the slideshow, grown to fill the frame. Turn it off to fade the title out as the slideshow begins.",
   "Closing montage":
@@ -220,7 +221,8 @@ export function TooltipLayer() {
       focusin: show,
       focusout: leave,
       click: press,
-      scroll: close,
+      // Focusing a control can scroll it into view before its tip appears.
+      scroll: () => tip.isConnected && close(),
       resize: close,
     };
     for (const [name, fn] of Object.entries(events))

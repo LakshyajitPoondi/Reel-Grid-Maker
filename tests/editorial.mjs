@@ -41,7 +41,7 @@ try {
   ])
     await label("Creative preset").selectOption(v);
   await label("BPM").fill("80");
-  await click("Open advanced editor");
+  await click("Advanced editor");
   await click("Animation");
   await label("Apply to").selectOption({ index: 1 });
   await label("Frame rate").selectOption("24");

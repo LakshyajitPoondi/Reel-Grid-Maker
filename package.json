@@ -12,6 +12,7 @@
     "test": "node --experimental-strip-types --test tests/*.test.ts",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
+    "previews": "node scripts/previews.mjs",
     "build:offline": "node offline.mjs"
   },
   "dependencies": {

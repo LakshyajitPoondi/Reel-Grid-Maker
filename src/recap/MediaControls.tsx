@@ -88,18 +88,18 @@ export function Music() {
           e.target.value = "";
         }}
       />
-      <button
-        onClick={() => {
-          input.current!.accept = audioAccept;
-          input.current!.click();
-        }}
-      >
-        {a ? "Replace soundtrack" : "Import soundtrack"}
-      </button>
-      <small>
-        Drop an MP3, WAV, M4A, AAC, FLAC, Ogg or Opus file here.{" "}
+      <div className="row">
         <button
-          type="button"
+          className={a ? undefined : "primary"}
+          onClick={() => {
+            input.current!.accept = audioAccept;
+            input.current!.click();
+          }}
+        >
+          {a ? "Replace soundtrack" : "Import soundtrack"}
+        </button>
+        <button
+          title="Show every file type if your track is greyed out"
           onClick={() => {
             input.current!.removeAttribute("accept");
             input.current!.click();
@@ -107,6 +107,9 @@ export function Music() {
         >
           All files
         </button>
+      </div>
+      <small>
+        MP3, WAV, M4A, AAC, FLAC, Ogg or Opus. You can also drop it here.
       </small>
       {status && <small role="status">{status}</small>}
       {a && (

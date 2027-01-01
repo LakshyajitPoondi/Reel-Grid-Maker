@@ -47,8 +47,8 @@ export function webm(s: Settings, v: Stream, a?: AudioStream) {
     0x1549a966,
     element(0x2ad7b1, 1000000),
     element(0x4489, float((v.packets.length * 1000) / s.fps)),
-    element(0x4d80, "Grid Studio"),
-    element(0x5741, "Grid Studio"),
+    element(0x4d80, "Template Studio"),
+    element(0x5741, "Template Studio"),
   );
   let trimNs = 0;
   const entries = [

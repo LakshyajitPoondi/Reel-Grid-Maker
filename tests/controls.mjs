@@ -75,7 +75,7 @@ try {
   assert.equal((await state()).timing.beats, 4);
   await label("Animation pattern").selectOption("Dark First");
   assert.equal((await state()).engine.global.bias, 0);
-  await p.getByText("Custom animation settings").click();
+  await p.getByText("More motion settings").click();
   await set("Steps", 6);
   await set("Transition ratio", 0.7);
   await set("Spatial coherence", 0.55);
@@ -89,7 +89,7 @@ try {
   await button("Custom");
   await set("Seconds per photo", 1.8);
   await button("2 beats");
-  await button("Open advanced editor");
+  await button("Advanced editor");
   await label("Rows").waitFor();
   assert.equal(await label("Padding").inputValue(), "41");
   await set("Rows", 10);

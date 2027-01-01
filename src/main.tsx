@@ -6,17 +6,13 @@ const Advanced = lazy(() => import("./Advanced"));
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
-  LockKeyhole,
-  Plus,
   ArrowLeft,
   ArrowRight,
   Trash2,
   Replace,
-  Palette,
-  Shuffle,
   Undo2,
+  Redo2,
   GripVertical,
-  Images,
   Crop as CropIcon,
 } from "lucide-react";
 import { load, samples } from "./engine/imageManager";
@@ -24,13 +20,16 @@ import { timing } from "./engine/timing";
 import { fits, move, shuffle } from "./engine/quick";
 import { analyzePhoto } from "./engine/tiles";
 import { colourSort } from "./engine/colour";
-import { useProject, update, undo, useHistory } from "./store";
+import { useProject, update, undo, redo, useHistory } from "./store";
 import type { Photo } from "./project";
 import { Controls } from "./Controls";
 import { Preview } from "./Preview";
 import { Crop } from "./Crop";
 import "./style.css";
 import "./studio.css";
+import "./ui.css";
+import { Header } from "./Header";
+import { Home } from "./Home";
 
 import { creative } from "./engine/editorial";
 useProject.setState(creative(useProject.getState(), "Analog Editorial"));
@@ -50,7 +49,7 @@ function GridTransitions() {
     [error, message] = useState(""),
     [editing, edit] = useState<number | null>(null);
   const [selected, select] = useState<number>();
-  const canUndo = useHistory((s) => s.undo);
+  const history = useHistory();
   const [drag, highlight] = useState<number | null>(null),
     [over, setOver] = useState(false);
   const input = useRef<HTMLInputElement>(null),
@@ -126,6 +125,174 @@ function GridTransitions() {
       );
     }
   }
+  const addPhotos = (
+    <button
+      className="primary"
+      disabled={busy || photos.length === 20}
+      onClick={() => pick()}
+    >
+      {busy ? "Loading…" : "Add photos"}
+    </button>
+  );
+  const alert = (error ||
+    (!busy && !demo && photos.length > 0 && photos.length < 5)) && (
+    <p role="alert">
+      {error || "Add " + (5 - photos.length) + " more to reach 5 photos."}
+    </p>
+  );
+  const library = (
+    <section className="library">
+      <h2>
+        Photos <small>{photos.length} / 20</small>
+      </h2>
+      <p role="status">
+        {demo
+          ? "These are samples. Add 5–20 of your own photos to replace them."
+          : photos.length === 20
+            ? "20-photo limit reached. Remove a photo to add another."
+            : "Add 5–20 photos. Drag to reorder, or select one to adjust its framing."}
+      </p>
+      {!advanced && alert}
+      <div className="row">
+        {!advanced && addPhotos}
+        <button
+          data-help="Auto Arrange"
+          disabled={busy || photos.length < 2}
+          onClick={() => {
+            const p = useProject.getState();
+            const items = photos.map((photo) => {
+              const a = analyzePhoto(p, photo);
+              const color = [0, 1, 2].map(
+                (k) =>
+                  a.colors.reduce((sum, v) => sum + v[k], 0) / a.colors.length,
+              );
+              return {
+                photo,
+                features: [...photo.features, ...color, a.spread],
+              };
+            });
+            change(colourSort(items).map((x) => x.photo));
+          }}
+        >
+          Auto arrange
+        </button>
+        <button
+          disabled={busy || photos.length < 2}
+          onClick={() => change(shuffle(photos))}
+        >
+          Shuffle
+        </button>
+        <button disabled={busy || !photos.length} onClick={() => change([])}>
+          Remove all
+        </button>
+      </div>
+      <div className="photos">
+        {photos.map((p, i) => (
+          <div
+            className={
+              "card " +
+              (selected === p.id ? "selected " : "") +
+              (drag === i ? "target" : "")
+            }
+            data-index={i}
+            key={i}
+            onDragOver={(e) => {
+              if (!e.dataTransfer.types.includes("Files")) {
+                e.preventDefault();
+                highlight(i);
+              }
+            }}
+            onDrop={(e) => {
+              const source = e.dataTransfer.getData("application/grid-index");
+              if (source) {
+                e.stopPropagation();
+                highlight(null);
+                reorder(+source, i);
+              }
+            }}
+          >
+            <button
+              className="thumb"
+              disabled={busy}
+              draggable={!busy}
+              onDragStart={(e) => {
+                e.dataTransfer.setData("application/grid-index", String(i));
+                e.dataTransfer.effectAllowed = "move";
+              }}
+              onDragEnd={() => highlight(null)}
+              onClick={() => {
+                select(p.id);
+                seek(i);
+                edit(i);
+              }}
+              aria-label={"Adjust photo " + (i + 1)}
+            >
+              <img draggable={false} src={p.thumb} alt={p.name} />
+              <CropIcon className="crop-icon" />
+              <b>{String(i + 1).padStart(2, "0")}</b>
+            </button>
+            <span
+              className="grip"
+              aria-hidden="true"
+              onPointerDown={(e) => {
+                e.currentTarget.setPointerCapture(e.pointerId);
+                highlight(i);
+              }}
+              onPointerMove={(e) => {
+                if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
+                const card = document
+                  .elementFromPoint(e.clientX, e.clientY)
+                  ?.closest<HTMLElement>(".card");
+                if (card) highlight(Number(card.dataset.index));
+              }}
+              onPointerUp={() => {
+                if (drag !== null) reorder(i, drag);
+                highlight(null);
+              }}
+              onPointerCancel={() => highlight(null)}
+            >
+              <GripVertical />
+            </span>
+            <div className="actions">
+              <button
+                title="Move earlier"
+                disabled={busy || !i}
+                onClick={() => reorder(i, i - 1)}
+              >
+                <ArrowLeft />
+              </button>
+              <button
+                title="Move later"
+                disabled={busy || i === photos.length - 1}
+                onClick={() => reorder(i, i + 1)}
+              >
+                <ArrowRight />
+              </button>
+              <button
+                title="Replace photo"
+                disabled={busy}
+                onClick={() => pick(i)}
+              >
+                <Replace />
+              </button>
+              <button
+                title="Remove photo"
+                disabled={busy}
+                onClick={() =>
+                  change(
+                    photos.filter((x) => x !== p),
+                    Math.max(0, Math.min(i, photos.length - 2)),
+                  )
+                }
+              >
+                <Trash2 />
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
   return (
     <div
       className={(advanced ? "studio " : "quick ") + (over ? "dropping" : "")}
@@ -149,34 +316,49 @@ function GridTransitions() {
         else void add(files, null);
       }}
     >
-      <header>
-        <div>
-          <h1>Grid Studio</h1>
-          <TemplatePicker />
-          {!advanced && (
+      <Header
+        title="Grid reel maker"
+        compact={advanced}
+        actions={
+          advanced ? (
             <>
-              <p>
-                Turn your photos into beat-synchronized grid transitions.
-                Create, customize and export your reel directly from your
-                browser.
-              </p>
-              <small>
-                <LockKeyhole />
-                Your photos and audio stay on this device.
-              </small>
+              <button onClick={() => mode(false)}>Quick mode</button>
+              {addPhotos}
             </>
-          )}
-        </div>
-        {advanced && <button onClick={() => mode(false)}>Quick mode</button>}
-        <button
-          className="primary"
-          disabled={busy || photos.length === 20}
-          onClick={() => pick()}
-        >
-          <Plus />
-          {busy ? "Loading…" : "Add photos"}
-        </button>
-      </header>
+          ) : (
+            <>
+              <button
+                title="Undo"
+                aria-label="Undo"
+                disabled={busy || !history.undo}
+                onClick={undo}
+              >
+                <Undo2 />
+              </button>
+              <button
+                title="Redo"
+                aria-label="Redo"
+                disabled={busy || !history.redo}
+                onClick={redo}
+              >
+                <Redo2 />
+              </button>
+              <button
+                onClick={() => {
+                  mode(true);
+                  window.scrollTo(0, 0);
+                }}
+              >
+                Advanced editor
+              </button>
+            </>
+          )
+        }
+      >
+        Turn your photos into a reel that flips tile by tile on the beat. Add
+        your photos and a soundtrack, choose a look and export. Everything stays
+        on this device.
+      </Header>
       <input
         ref={input}
         hidden
@@ -192,193 +374,12 @@ function GridTransitions() {
           e.target.value = "";
         }}
       />
-      {(error ||
-        (!busy && !demo && photos.length > 0 && photos.length < 5)) && (
-        <p role="alert">
-          {error || "Add " + (5 - photos.length) + " more to reach 5 photos."}
-        </p>
-      )}
+      {advanced && alert}
       <div className="workspace">
-        <Preview add={() => pick()} busy={busy} />
-        <Controls
-          advanced={advanced}
-          open={() => {
-            mode(true);
-            window.scrollTo(0, 0);
-          }}
-        />
+        <Preview add={() => pick()} busy={busy} sample={demo} />
+        <Controls advanced={advanced} photos={!advanced && library} />
       </div>
-      <section className="library">
-        <div className="row">
-          <h2>
-            <Images />
-            Photos <small>{photos.length} / 20</small>
-          </h2>
-          <button hidden={advanced} disabled={busy || !canUndo} onClick={undo}>
-            <Undo2 />
-            Undo
-          </button>
-          <div className="withHelp">
-            <button
-              data-help="Auto Arrange"
-              disabled={busy || photos.length < 2}
-              onClick={() => {
-                const p = useProject.getState();
-                const items = photos.map((photo) => {
-                  const a = analyzePhoto(p, photo);
-                  const color = [0, 1, 2].map(
-                    (k) =>
-                      a.colors.reduce((sum, v) => sum + v[k], 0) /
-                      a.colors.length,
-                  );
-                  return {
-                    photo,
-                    features: [...photo.features, ...color, a.spread],
-                  };
-                });
-                change(colourSort(items).map((x) => x.photo));
-              }}
-            >
-              <Palette />
-              Auto Arrange
-            </button>
-            <Help name="Auto Arrange" />
-          </div>
-          <button
-            disabled={busy || photos.length < 2}
-            onClick={() => change(shuffle(photos))}
-          >
-            <Shuffle />
-            Randomize
-          </button>
-          <button disabled={busy || !photos.length} onClick={() => change([])}>
-            <Trash2 />
-            Remove all
-          </button>
-        </div>
-
-        <div className="photos">
-          {photos.map((p, i) => (
-            <div
-              className={
-                "card " +
-                (selected === p.id ? "selected " : "") +
-                (drag === i ? "target" : "")
-              }
-              data-index={i}
-              key={i}
-              onDragOver={(e) => {
-                if (!e.dataTransfer.types.includes("Files")) {
-                  e.preventDefault();
-                  highlight(i);
-                }
-              }}
-              onDrop={(e) => {
-                const source = e.dataTransfer.getData("application/grid-index");
-                if (source) {
-                  e.stopPropagation();
-                  highlight(null);
-                  reorder(+source, i);
-                }
-              }}
-            >
-              <button
-                className="thumb"
-                disabled={busy}
-                draggable={!busy}
-                onDragStart={(e) => {
-                  e.dataTransfer.setData("application/grid-index", String(i));
-                  e.dataTransfer.effectAllowed = "move";
-                }}
-                onDragEnd={() => highlight(null)}
-                onClick={() => {
-                  select(p.id);
-                  seek(i);
-                  edit(i);
-                }}
-                aria-label={"Adjust photo " + (i + 1)}
-              >
-                <img draggable={false} src={p.thumb} alt={p.name} />
-                <CropIcon className="crop-icon" />
-                <b>{String(i + 1).padStart(2, "0")}</b>
-              </button>
-              <span
-                className="grip"
-                aria-hidden="true"
-                onPointerDown={(e) => {
-                  e.currentTarget.setPointerCapture(e.pointerId);
-                  highlight(i);
-                }}
-                onPointerMove={(e) => {
-                  if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
-                  const card = document
-                    .elementFromPoint(e.clientX, e.clientY)
-                    ?.closest<HTMLElement>(".card");
-                  if (card) highlight(Number(card.dataset.index));
-                }}
-                onPointerUp={() => {
-                  if (drag !== null) reorder(i, drag);
-                  highlight(null);
-                }}
-                onPointerCancel={() => highlight(null)}
-              >
-                <GripVertical />
-              </span>
-              <div className="actions">
-                <button
-                  title="Move earlier"
-                  disabled={busy || !i}
-                  onClick={() => reorder(i, i - 1)}
-                >
-                  <ArrowLeft />
-                </button>
-                <button
-                  title="Move later"
-                  disabled={busy || i === photos.length - 1}
-                  onClick={() => reorder(i, i + 1)}
-                >
-                  <ArrowRight />
-                </button>
-                <button
-                  title="Replace photo"
-                  disabled={busy}
-                  onClick={() => pick(i)}
-                >
-                  <Replace />
-                </button>
-                <button
-                  title="Remove photo"
-                  disabled={busy}
-                  onClick={() =>
-                    change(
-                      photos.filter((x) => x !== p),
-                      Math.max(0, Math.min(i, photos.length - 2)),
-                    )
-                  }
-                >
-                  <Trash2 />
-                </button>
-              </div>
-            </div>
-          ))}
-          {photos.length < 20 && (
-            <button className="add" disabled={busy} onClick={() => pick()}>
-              <Plus />
-              Add photos
-            </button>
-          )}
-        </div>
-        <p role="status">
-          {demo
-            ? "Adding photos replaces the sample reel. "
-            : photos.length === 20
-              ? "20-photo limit reached. "
-              : ""}
-          Add 5–20 photos. Drag to rearrange them, or use Auto Arrange to place
-          visually similar photographs next to one another. Select a photo to
-          adjust its framing.
-        </p>
-      </section>
+      {advanced && library}
       {!advanced && <Guide />}
       <TooltipLayer />
       {advanced && (
@@ -402,80 +403,13 @@ function GridTransitions() {
     </div>
   );
 }
-const templates = {
-  grid: { label: "Grid Reel Maker", Editor: GridTransitions },
-  "year-recap": {
-    label: "Year Recap",
-    Editor: lazy(() => import("./recap/Editor")),
-  },
+const editors = {
+  grid: GridTransitions,
+  "year-recap": lazy(() => import("./recap/Editor")),
 };
-function route(): keyof typeof templates | "library" {
+function route(): keyof typeof editors | "home" {
   const id = location.hash.slice(1) || location.pathname.split("/")[1];
-  return id === "year-recap" || id === "grid" ? id : "library";
-}
-function navigate(path: string) {
-  history.pushState(null, "", path);
-  window.dispatchEvent(new Event("popstate"));
-}
-function TemplatePicker() {
-  return (
-    <nav className="picker">
-      <button onClick={() => navigate("/")}>Templates</button>
-      <select
-        aria-label="Template"
-        value={route()}
-        onChange={(e) => navigate("/" + e.target.value)}
-      >
-        {Object.entries(templates).map(([id, item]) => (
-          <option value={id} key={id}>
-            {item.label}
-          </option>
-        ))}
-      </select>
-    </nav>
-  );
-}
-function Library() {
-  return (
-    <div className="catalog">
-      <header>
-        <img src="/grid.svg" width="32" alt="" />
-        Grid Studio
-      </header>
-      <h1>Choose a template</h1>
-      <div className="catalogItems">
-        {Object.entries(templates).map(([id, item]) => (
-          <article key={id}>
-            <div className={"sample " + id} aria-hidden>
-              {Array.from({ length: 6 }, (_, i) => (
-                <i
-                  key={i}
-                  style={{
-                    backgroundPosition:
-                      (i % 3) * 50 + "% " + Math.floor(i / 3) * 100 + "%",
-                  }}
-                />
-              ))}
-              {id === "year-recap" && <strong>2026</strong>}
-            </div>
-            <h2>{item.label}</h2>
-            <p>
-              {id === "grid"
-                ? "Turn photos into a reel with moving tiles and beat-matched transitions."
-                : "Fly through floating photos and clips, then cut to a closing montage."}
-            </p>
-            <button className="primary" onClick={() => navigate("/" + id)}>
-              Open Editor
-            </button>
-          </article>
-        ))}
-      </div>
-      <small>
-        <LockKeyhole />
-        Your media stays on this device.
-      </small>
-    </div>
-  );
+  return id === "year-recap" || id === "grid" ? id : "home";
 }
 function App() {
   const [current, select] = useState(route);
@@ -491,11 +425,11 @@ function App() {
       window.removeEventListener("hashchange", change);
     };
   }, []);
-  if (current === "library") return <Library />;
-  const { Editor } = templates[current];
+  if (current === "home") return <Home />;
+  const Editor = editors[current];
   return (
     <Suspense fallback={<p>Loading editor…</p>}>
-      <Editor picker={<TemplatePicker />} />
+      <Editor />
     </Suspense>
   );
 }

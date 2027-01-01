@@ -23,12 +23,13 @@ import {
   ArrowRight,
   Replace,
   Trash2,
-  Shuffle,
-  Plus,
   RefreshCw,
+  Undo2,
+  Redo2,
 } from "lucide-react";
 import { Field, Toggle } from "../Fields";
 import { TemplatePreview } from "../Preview";
+import { Header } from "../Header";
 import { formats } from "../project";
 import { importMedia, type Memory } from "./media";
 import { samples } from "../engine/imageManager";
@@ -125,6 +126,13 @@ function Inspector({
         <summary>{name}</summary>
         <div className="settings">{children}</div>
       </details>
+    </section>
+  );
+  const step = (name: string, note: string, children: ReactNode) => (
+    <section>
+      <h2>{name}</h2>
+      <p>{note}</p>
+      <div className="settings">{children}</div>
     </section>
   );
 
@@ -248,7 +256,7 @@ function Inspector({
     values: Record<string, number>,
   ) {
     return (
-      <div>
+      <div className="setting">
         <span className="withHelp">
           {label}
           <Help name={label} />
@@ -261,331 +269,343 @@ function Inspector({
       </div>
     );
   }
-  return (
-    <aside>
-      {group("Soundtrack", <Music />, !advanced)}
-      {group("Format", format, !advanced)}
-      <section>{preset}</section>
-      {!advanced ? (
-        <>
-          {group(
-            "Memory animation",
-            <>
-              {choices("Memory density", "density", {
-                Low: 55,
-                Medium: 75,
-                High: 100,
-              })}
-              {choices("Camera speed", "speed", {
-                Slow: 0.5,
-                Normal: 0.85,
-                Fast: 1.4,
-              })}
-              {select("mode", "Direction", modes)}
-              {select("entrance", "Card entrance", entrances)}
-              {toggle("flashes", "Photo flashes")}
-              {grain}
-            </>,
-            true,
-          )}
-          {group(
-            "Typography",
-            <>
-              {text("title", "Year text")}
-              {text("subtitle", "Subtitle")}
-              {select("font", "Font", fonts)}
-              {range("fontSize", "Font size (%)", 4, 32)}
-              {text("color", "Text colour")}
-              {toggle("bigTitle", "Large montage title")}
-            </>,
-          )}
-          {group(
-            "Timing and ending",
-            <>
-              {duration}
-              {toggle("montage", "Closing montage")}
-              {p.montage &&
-                range(
-                  "drop",
-                  "Montage start (s)",
-                  p.flight + 0.1,
-                  p.end - 0.1,
-                  0.01,
-                )}
-              {select("ending", "Ending mode", [
-                "Hero",
-                "Year title",
-                "Year change",
-                "Fade to black",
-                "Hold memory",
-                "Seamless loop",
-              ])}
-              {p.ending === "Year change" && text("outro", "Ending text")}
-            </>,
-          )}
-        </>
-      ) : (
-        <>
-          {group(
-            "Phase timing",
-            <>
-              {duration}
-              {range("build", "Buildup start (s)", 0.1, p.flight - 0.1, 0.01)}
-              {range(
-                "flight",
-                "Flight start (s)",
-                p.build + 0.1,
-                p.drop - 0.1,
-                0.01,
-              )}
-              {range(
+  if (!advanced)
+    return (
+      <>
+        <section className="sound">
+          <h2>Soundtrack</h2>
+          <p>New memories and montage cuts land on the beat of your track.</p>
+          <Music />
+        </section>
+        {step(
+          "Look",
+          "Pick the shape of the video, then the style of the flight.",
+          <>
+            {format}
+            {preset}
+          </>,
+        )}
+        {step(
+          "Memory animation",
+          "Choose how the camera moves and how each memory appears.",
+          <>
+            {choices("Memory density", "density", {
+              Low: 55,
+              Medium: 75,
+              High: 100,
+            })}
+            {choices("Camera speed", "speed", {
+              Slow: 0.5,
+              Normal: 0.85,
+              Fast: 1.4,
+            })}
+            {select("mode", "Direction", modes)}
+            {select("entrance", "Card entrance", entrances)}
+            {grain}
+            {toggle("flashes", "Photo flashes")}
+          </>,
+        )}
+        {step(
+          "Title",
+          "The year sits over your background and can grow through the slideshow.",
+          <>
+            {text("title", "Year text")}
+            {text("subtitle", "Subtitle")}
+            {select("font", "Font", fonts)}
+            {range("fontSize", "Font size (%)", 4, 32)}
+            {text("color", "Text colour")}
+            {toggle("bigTitle", "Large montage title")}
+          </>,
+        )}
+        {step(
+          "Timing and ending",
+          "The flight cuts to a closing montage of your memories.",
+          <>
+            {duration}
+            {toggle("montage", "Closing montage")}
+            {p.montage &&
+              range(
                 "drop",
                 "Montage start (s)",
                 p.flight + 0.1,
                 p.end - 0.1,
                 0.01,
               )}
-              {range(
-                "end",
-                "Ending start (s)",
-                p.drop + 0.1,
-                p.duration - 0.1,
-                0.01,
-              )}
-              <button
-                onClick={() => {
-                  const [build, flight, drop, end] = [
-                    p.build,
-                    p.flight,
-                    p.drop,
-                    p.end,
-                  ].map((t) => +beat.nearest(t).toFixed(3));
-                  if (
-                    build >= 0.1 &&
-                    flight - build >= 0.1 &&
-                    drop - flight >= 0.1 &&
-                    end - drop >= 0.1 &&
-                    p.duration - end >= 0.1
-                  )
-                    set({ build, flight, drop, end });
-                  else transition(p, drop);
-                }}
-              >
-                Snap phases to beats
-              </button>
-              <button onClick={() => transition(p, beat.nearest(p.drop))}>
-                Snap montage to beat
-              </button>
-              <button
-                onClick={() =>
-                  transition(p, beat.nearest((9.5 * p.duration) / 14))
-                }
-              >
-                Reset suggested transition
-              </button>
-              <button onClick={() => jump(p.drop - 1, true)}>
-                Preview transition
-              </button>
-            </>,
+            {select("ending", "Ending mode", [
+              "Hero",
+              "Year title",
+              "Year change",
+              "Fade to black",
+              "Hold memory",
+              "Seamless loop",
+            ])}
+            {p.ending === "Year change" && text("outro", "Ending text")}
+            {p.montage && <MontageMedia />}
+          </>,
+        )}
+      </>
+    );
+  return (
+    <aside>
+      {group("Soundtrack", <Music />)}
+      {group("Format", format)}
+      <section>{preset}</section>
+      {group(
+        "Phase timing",
+        <>
+          {duration}
+          {range("build", "Buildup start (s)", 0.1, p.flight - 0.1, 0.01)}
+          {range(
+            "flight",
+            "Flight start (s)",
+            p.build + 0.1,
+            p.drop - 0.1,
+            0.01,
           )}
-          {group(
-            "Closing montage",
+          {range(
+            "drop",
+            "Montage start (s)",
+            p.flight + 0.1,
+            p.end - 0.1,
+            0.01,
+          )}
+          {range(
+            "end",
+            "Ending start (s)",
+            p.drop + 0.1,
+            p.duration - 0.1,
+            0.01,
+          )}
+          <button
+            onClick={() => {
+              const [build, flight, drop, end] = [
+                p.build,
+                p.flight,
+                p.drop,
+                p.end,
+              ].map((t) => +beat.nearest(t).toFixed(3));
+              if (
+                build >= 0.1 &&
+                flight - build >= 0.1 &&
+                drop - flight >= 0.1 &&
+                end - drop >= 0.1 &&
+                p.duration - end >= 0.1
+              )
+                set({ build, flight, drop, end });
+              else transition(p, drop);
+            }}
+          >
+            Snap phases to beats
+          </button>
+          <button onClick={() => transition(p, beat.nearest(p.drop))}>
+            Snap montage to beat
+          </button>
+          <button
+            onClick={() => transition(p, beat.nearest((9.5 * p.duration) / 14))}
+          >
+            Reset suggested transition
+          </button>
+          <button onClick={() => jump(p.drop - 1, true)}>
+            Preview transition
+          </button>
+        </>,
+      )}
+      {group(
+        "Closing montage",
+        <>
+          {toggle("montage", "Enable montage")}
+          {select("transition", "Transition", [
+            "Hard cut",
+            "Camera through memory",
+            "Flash",
+            "Crossfade",
+          ])}
+          {p.sync === "Seconds"
+            ? range("cutSeconds", "Cut interval (s)", 0.05, 4, 0.01)
+            : range("cuts", "Cuts per beat", 0.5, 8, 0.25)}
+          {select("accent", "Cuts", ["Hard cut", "Crossfade", "Flash"])}
+          {select("layout", "Layout", [
+            "Full frame",
+            "Two panels",
+            "Three panels",
+            "Auto Mix",
+          ])}
+          {select("order", "Order", [
+            "Shuffle",
+            "Memory order",
+            "Subset",
+            "Custom",
+          ])}
+          {["Custom", "Subset"].includes(p.order) && (
             <>
-              {toggle("montage", "Enable montage")}
-              {select("transition", "Transition", [
-                "Hard cut",
-                "Camera through memory",
-                "Flash",
-                "Crossfade",
-              ])}
-              {p.sync === "Seconds"
-                ? range("cutSeconds", "Cut interval (s)", 0.05, 4, 0.01)
-                : range("cuts", "Cuts per beat", 0.5, 8, 0.25)}
-              {select("accent", "Cuts", ["Hard cut", "Crossfade", "Flash"])}
-              {select("layout", "Layout", [
-                "Full frame",
-                "Two panels",
-                "Three panels",
-                "Auto Mix",
-              ])}
-              {select("order", "Order", [
-                "Shuffle",
-                "Memory order",
-                "Subset",
-                "Custom",
-              ])}
-              {["Custom", "Subset"].includes(p.order) && (
-                <>
-                  <small>
-                    {p.order === "Custom"
-                      ? "Select in playback order. Remaining memories follow."
-                      : "Select memories to include. Empty uses all."}
-                  </small>
-                  <div className="order">
-                    {p.photos.map((m, i) => {
-                      const n = p.selection.indexOf(m.id!);
-                      return (
-                        <button
-                          key={i}
-                          aria-pressed={n >= 0}
-                          onClick={() =>
-                            set({
-                              selection:
-                                n < 0
-                                  ? [...p.selection, m.id!]
-                                  : p.selection.filter((v) => v !== m.id),
-                            })
-                          }
-                        >
-                          {i + 1}
-                          {n >= 0 ? " · " + (n + 1) : ""}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </>
-              )}
-            </>,
+              <small>
+                {p.order === "Custom"
+                  ? "Select in playback order. Remaining memories follow."
+                  : "Select memories to include. Empty uses all."}
+              </small>
+              <div className="order">
+                {p.photos.map((m, i) => {
+                  const n = p.selection.indexOf(m.id!);
+                  return (
+                    <button
+                      key={i}
+                      aria-pressed={n >= 0}
+                      onClick={() =>
+                        set({
+                          selection:
+                            n < 0
+                              ? [...p.selection, m.id!]
+                              : p.selection.filter((v) => v !== m.id),
+                        })
+                      }
+                    >
+                      {i + 1}
+                      {n >= 0 ? " · " + (n + 1) : ""}
+                    </button>
+                  );
+                })}
+              </div>
+            </>
           )}
-          {group(
-            "Ending",
-            <>
-              {select("ending", "Ending mode", [
-                "Hero",
-                "Hold memory",
-                "Year title",
-                "Fade to black",
-                "Year change",
-                "Seamless loop",
-              ])}
-              {p.ending === "Hold memory" &&
-                range("last", "Memory number", 1, Math.max(1, p.photos.length))}
-              {p.ending === "Year change" && text("outro", "Ending text")}
-            </>,
+        </>,
+      )}
+      {group(
+        "Ending",
+        <>
+          {select("ending", "Ending mode", [
+            "Hero",
+            "Hold memory",
+            "Year title",
+            "Fade to black",
+            "Year change",
+            "Seamless loop",
+          ])}
+          {p.ending === "Hold memory" &&
+            range("last", "Memory number", 1, Math.max(1, p.photos.length))}
+          {p.ending === "Year change" && text("outro", "Ending text")}
+        </>,
+      )}
+      {group(
+        "Virtual camera",
+        <>
+          {select("mode", "Direction", modes)}
+          <span className="withHelp">
+            Perspective camera
+            <Help name="Perspective camera" />
+          </span>
+          {range("startZ", "Start Z", -5, 4, 0.1)}
+          {range("endZ", "End Z", 5, 28, 0.1)}
+          {range("acceleration", "Acceleration", 0.5, 3, 0.05)}
+          {range("speed", "Camera speed", 0.2, 1.5, 0.05)}
+          {range("fov", "Field of view (°)", 35, 90)}
+          {range("depth", "Depth range", 12, 32)}
+          {range("driftX", "Horizontal drift", -1, 1, 0.01)}
+          {range("driftY", "Vertical drift", -1, 1, 0.01)}
+          {range("easing", "Camera easing", 0, 1, 0.01)}
+        </>,
+        true,
+      )}
+      {group(
+        "Memory layout",
+        <>
+          {range("spread", "Position variation", 0, 2, 0.05)}
+          {range("spacingZ", "Depth spacing", 0.5, 1.5, 0.05)}
+          {range("distribution", "Depth distribution", 0.5, 2, 0.05)}
+          {range("maxVisible", "Maximum visible cards", 1, 40)}
+          {range("exclusion", "Central exclusion", 0, 4, 0.05)}
+          {range("overlap", "Overlap allowance", 0.1, 2, 0.05)}
+          {range("density", "Memory density (%)", 10, 100)}
+          {range("size", "Card size", 0.5, 1.8, 0.05)}
+          {range("variation", "Size variation", 0, 0.7, 0.05)}
+          {range("rotation", "Rotation variation (°)", 0, 25)}
+          {toggle("landscape", "Uniform landscape crop")}
+          <Field
+            label="Layout seed"
+            value={p.seed}
+            set={(seed) => set({ seed })}
+            max={999999}
+          />
+          <button onClick={() => set({ seed: (p.seed + 1) % 1000000 })}>
+            <RefreshCw />
+            Regenerate layout
+          </button>
+        </>,
+      )}
+      {group(
+        "Card appearance",
+        <>
+          {select("exit", "Exit behaviour", ["Fade", "Pass camera"])}
+          {range("radius", "Corner radius (%)", 0, 30)}
+          {range("opacity", "Card opacity", 0, 1, 0.01)}
+          {toggle("shadow", "Soft shadow")}
+          {toggle("border", "Show border")}
+          {p.border && range("borderOpacity", "Border opacity", 0, 1, 0.01)}
+        </>,
+      )}
+      {group(
+        "Entrance",
+        <>
+          {select("entrance", "Style", entrances)}
+          {p.entrance !== "Hard pop" &&
+            range("reveal", "Reveal duration (s)", 0.1, 1.5, 0.01)}
+          {toggle("flashes", "Photo flashes")}
+          {range("batch", "Simultaneous cards", 1, 10)}
+          {p.sync === "Seconds"
+            ? range("interval", "Spawn interval (s)", 0, 2, 0.01)
+            : range("spawnRate", "Groups per beat", 0.5, 8, 0.25)}
+          {spawner(p)(Math.ceil((p.photos.length * p.density) / 100) - 1) >=
+            (p.montage ? p.drop : p.end) && (
+            <small>
+              Some cards are scheduled after the flight. Shorten the interval or
+              extend the duration.
+            </small>
           )}
-          {group(
-            "Virtual camera",
-            <>
-              {select("mode", "Direction", modes)}
-              <span className="withHelp">
-                Perspective camera
-                <Help name="Perspective camera" />
-              </span>
-              {range("startZ", "Start Z", -5, 4, 0.1)}
-              {range("endZ", "End Z", 5, 28, 0.1)}
-              {range("acceleration", "Acceleration", 0.5, 3, 0.05)}
-              {range("speed", "Camera speed", 0.2, 1.5, 0.05)}
-              {range("fov", "Field of view (°)", 35, 90)}
-              {range("depth", "Depth range", 12, 32)}
-              {range("driftX", "Horizontal drift", -1, 1, 0.01)}
-              {range("driftY", "Vertical drift", -1, 1, 0.01)}
-              {range("easing", "Camera easing", 0, 1, 0.01)}
-            </>,
-            true,
-          )}
-          {group(
-            "Memory layout",
-            <>
-              {range("spread", "Position variation", 0, 2, 0.05)}
-              {range("spacingZ", "Depth spacing", 0.5, 1.5, 0.05)}
-              {range("distribution", "Depth distribution", 0.5, 2, 0.05)}
-              {range("maxVisible", "Maximum visible cards", 1, 40)}
-              {range("exclusion", "Central exclusion", 0, 4, 0.05)}
-              {range("overlap", "Overlap allowance", 0.1, 2, 0.05)}
-              {range("density", "Memory density (%)", 10, 100)}
-              {range("size", "Card size", 0.5, 1.8, 0.05)}
-              {range("variation", "Size variation", 0, 0.7, 0.05)}
-              {range("rotation", "Rotation variation (°)", 0, 25)}
-              {toggle("landscape", "Uniform landscape crop")}
-              <Field
-                label="Layout seed"
-                value={p.seed}
-                set={(seed) => set({ seed })}
-                max={999999}
-              />
-              <button onClick={() => set({ seed: (p.seed + 1) % 1000000 })}>
-                <RefreshCw />
-                Regenerate layout
-              </button>
-            </>,
-          )}
-          {group(
-            "Card appearance",
-            <>
-              {select("exit", "Exit behaviour", ["Fade", "Pass camera"])}
-              {range("radius", "Corner radius (%)", 0, 30)}
-              {range("opacity", "Card opacity", 0, 1, 0.01)}
-              {toggle("shadow", "Soft shadow")}
-              {toggle("border", "Show border")}
-              {p.border && range("borderOpacity", "Border opacity", 0, 1, 0.01)}
-            </>,
-          )}
-          {group(
-            "Entrance",
-            <>
-              {select("entrance", "Style", entrances)}
-              {p.entrance !== "Hard pop" &&
-                range("reveal", "Reveal duration (s)", 0.1, 1.5, 0.01)}
-              {toggle("flashes", "Photo flashes")}
-              {range("batch", "Simultaneous cards", 1, 10)}
-              {p.sync === "Seconds"
-                ? range("interval", "Spawn interval (s)", 0, 2, 0.01)
-                : range("spawnRate", "Groups per beat", 0.5, 8, 0.25)}
-              {spawner(p)(Math.ceil((p.photos.length * p.density) / 100) - 1) >=
-                (p.montage ? p.drop : p.end) && (
-                <small>
-                  Some cards are scheduled after the flight. Shorten the
-                  interval or extend the duration.
-                </small>
-              )}
-            </>,
-          )}
-          {group("Background", heroFields)}
-          {group(
-            "Typography",
-            <>
-              {select("font", "Font", fonts)}
-              {range("titleX", "Title X", 0, 1, 0.01)}
-              {range("titleY", "Title Y", 0, 1, 0.01)}
-              {range("titleIn", "Entrance start (s)", 0, p.end - 0.1, 0.01)}
-              {range("titleOut", "Exit fade (s)", 0.05, 2, 0.01)}
-              {toggle("visible", "Show title")}
-              {toggle("bigTitle", "Large montage title")}
-              {toggle("characters", "Reveal characters")}
-              {text("title", "Year text")}
-              {text("subtitle", "Subtitle")}
-              {range("fontSize", "Font size (%)", 4, 32)}
-              {range("weight", "Font weight", 100, 900, 100)}
-              {range("spacing", "Letter spacing (em)", -0.1, 0.3, 0.01)}
-              {text("color", "Text colour")}
-              {range("textOpacity", "Text opacity", 0, 1, 0.01)}
-            </>,
-          )}
-          {group(
-            "Appearance",
-            <>
-              {grain}
-              {(["intensity", "size", "seed"] as const).map((k, i) => (
-                <Field
-                  key={k}
-                  slider
-                  label={"Grain " + k}
-                  min={i === 1 ? 0.5 : 0}
-                  max={[0.5, 5, 9999][i]}
-                  step={[0.005, 0.1, 1][i]}
-                  value={p.grain[k]}
-                  set={(v) => set({ grain: { ...p.grain, [k]: v } })}
-                />
-              ))}
-              <Toggle
-                label="Animated grain"
-                value={p.grain.animated}
-                set={(animated) => set({ grain: { ...p.grain, animated } })}
-              />
-              {range("vignette", "Vignette", 0, 1, 0.01)}
-            </>,
-          )}
-        </>
+        </>,
+      )}
+      {group("Background", heroFields)}
+      {group(
+        "Typography",
+        <>
+          {select("font", "Font", fonts)}
+          {range("titleX", "Title X", 0, 1, 0.01)}
+          {range("titleY", "Title Y", 0, 1, 0.01)}
+          {range("titleIn", "Entrance start (s)", 0, p.end - 0.1, 0.01)}
+          {range("titleOut", "Exit fade (s)", 0.05, 2, 0.01)}
+          {toggle("visible", "Show title")}
+          {toggle("bigTitle", "Large montage title")}
+          {toggle("characters", "Reveal characters")}
+          {text("title", "Year text")}
+          {text("subtitle", "Subtitle")}
+          {range("fontSize", "Font size (%)", 4, 32)}
+          {range("weight", "Font weight", 100, 900, 100)}
+          {range("spacing", "Letter spacing (em)", -0.1, 0.3, 0.01)}
+          {text("color", "Text colour")}
+          {range("textOpacity", "Text opacity", 0, 1, 0.01)}
+        </>,
+      )}
+      {group(
+        "Appearance",
+        <>
+          {grain}
+          {(["intensity", "size", "seed"] as const).map((k, i) => (
+            <Field
+              key={k}
+              slider
+              label={"Grain " + k}
+              min={i === 1 ? 0.5 : 0}
+              max={[0.5, 5, 9999][i]}
+              step={[0.005, 0.1, 1][i]}
+              value={p.grain[k]}
+              set={(v) => set({ grain: { ...p.grain, [k]: v } })}
+            />
+          ))}
+          <Toggle
+            label="Animated grain"
+            value={p.grain.animated}
+            set={(animated) => set({ grain: { ...p.grain, animated } })}
+          />
+          {range("vignette", "Vignette", 0, 1, 0.01)}
+        </>,
       )}
     </aside>
   );
@@ -627,19 +647,14 @@ function change(photos: Memory[]) {
     selection: p.selection.filter((id) => photos.some((m) => m.id === id)),
   }));
 }
-export default function Editor({ picker }: { picker: ReactNode }) {
+export default function Editor() {
   if (
     typeof OffscreenCanvas === "undefined" ||
     typeof createImageBitmap === "undefined"
   )
     return (
       <div className="quick recap">
-        <header>
-          <div>
-            <h1>Year Recap</h1>
-            {picker}
-          </div>
-        </header>
+        <Header title="Year recap" />
         <p role="alert">
           This browser cannot render the recap. Open this page in a recent
           version of Chrome or Edge with OffscreenCanvas and image decoding
@@ -647,9 +662,9 @@ export default function Editor({ picker }: { picker: ReactNode }) {
         </p>
       </div>
     );
-  return <Workspace picker={picker} />;
+  return <Workspace />;
 }
-function Workspace({ picker }: { picker: ReactNode }) {
+function Workspace() {
   const project = useRecap(),
     { photos, hero, loop, format } = project;
   const [advanced, mode] = useState(false),
@@ -747,6 +762,158 @@ function Workspace({ picker }: { picker: ReactNode }) {
       loading(false);
     }
   }
+  const exportVideo = (
+    <button
+      className="primary"
+      disabled={busy || !photos.length}
+      onClick={() => {
+        pausePreview();
+        showExport(true);
+      }}
+    >
+      Export video
+    </button>
+  );
+  const background = (
+    <section className="heroPanel">
+      <h2>
+        Hero background
+        <Help name="Hero background" />
+      </h2>
+      <p>The steady shot your memories float over.</p>
+      <div className="row">
+        {hero && (
+          <>
+            <img src={hero.thumb} alt={hero.name} />
+            <small>
+              {hero.clip
+                ? "Video · " + hero.clip.duration.toFixed(1) + "s"
+                : "Photo"}
+            </small>
+            <button onClick={() => selectClip("hero")}>Adjust framing</button>
+          </>
+        )}
+        <button disabled={busy} onClick={() => pick("hero")}>
+          {hero ? "Replace background" : "Import background"}
+        </button>
+        {hero && (
+          <button
+            title="Remove background"
+            disabled={busy}
+            onClick={() => {
+              set({ hero: undefined, heroSound: undefined });
+              release(project.heroSound);
+            }}
+          >
+            <Trash2 />
+          </button>
+        )}
+      </div>
+    </section>
+  );
+  const memories = (
+    <section className="library">
+      <h2>
+        Memories <small>{photos.length} / 40</small>
+      </h2>
+      <p>
+        {demo
+          ? "These are samples. Import 10–40 of your own photos and videos to replace them."
+          : "Import 10–40 photos and videos. Drag to reorder, or select one to adjust its framing or trim."}
+      </p>
+      <div className="row">
+        <button
+          className="primary"
+          disabled={busy || photos.length === 40}
+          onClick={() => pick("add")}
+        >
+          {busy ? "Loading…" : "Import memories"}
+        </button>
+        <button
+          disabled={busy || photos.length < 2}
+          onClick={() => change(colourSort(photos))}
+        >
+          Auto arrange
+        </button>
+        <button
+          disabled={busy || photos.length < 2}
+          onClick={() => change(shuffle(photos))}
+        >
+          Shuffle
+        </button>
+        <button disabled={busy || !photos.length} onClick={() => change([])}>
+          Remove all
+        </button>
+      </div>
+      <div className="photos">
+        {photos.map((photo, i) => (
+          <div
+            className="card"
+            key={i}
+            onDrop={(e) => {
+              const from = e.dataTransfer.getData("application/recap");
+              if (from && !busy) {
+                e.stopPropagation();
+                e.preventDefault();
+                change(move(photos, +from, i));
+              }
+            }}
+          >
+            <button
+              className="thumb"
+              disabled={busy}
+              draggable
+              onDragStart={(e) =>
+                e.dataTransfer.setData("application/recap", String(i))
+              }
+              onClick={() => {
+                selectClip(photo.id);
+              }}
+            >
+              <img draggable={false} src={photo.thumb} alt={photo.name} />
+              <b>{i + 1}</b>
+              {!photo.clip && <span className="duration">Photo</span>}
+              {photo.clip && (
+                <span className="duration">
+                  ▶ {photo.clip.duration.toFixed(1)}s
+                </span>
+              )}
+            </button>
+            <div className="actions">
+              <button
+                title="Move earlier"
+                disabled={busy || !i}
+                onClick={() => change(move(photos, i, i - 1))}
+              >
+                <ArrowLeft />
+              </button>
+              <button
+                title="Move later"
+                disabled={busy || i === photos.length - 1}
+                onClick={() => change(move(photos, i, i + 1))}
+              >
+                <ArrowRight />
+              </button>
+              <button
+                title={photo.clip ? "Replace video" : "Replace photo"}
+                disabled={busy}
+                onClick={() => pick(i)}
+              >
+                <Replace />
+              </button>
+              <button
+                title={photo.clip ? "Remove video" : "Remove photo"}
+                disabled={busy}
+                onClick={() => change(photos.filter((v) => v !== photo))}
+              >
+                <Trash2 />
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
   return (
     <div
       className={"quick recap" + (advanced ? " pro" : "")}
@@ -756,38 +923,38 @@ function Workspace({ picker }: { picker: ReactNode }) {
         void add(Array.from(e.dataTransfer.files), "add");
       }}
     >
-      <header>
-        <div>
-          <h1>Year Recap</h1>
-          {picker}
-        </div>
-        <button disabled={busy || !history.undo} onClick={() => restore()}>
-          Undo
-        </button>
-        <button disabled={busy || !history.redo} onClick={() => restore(true)}>
-          Redo
-        </button>
-        <button onClick={() => mode(!advanced)}>
-          {advanced ? "Quick mode" : "Advanced Editor"}
-        </button>
-        <button
-          className="primary"
-          disabled={busy || !photos.length}
-          onClick={() => {
-            pausePreview();
-            showExport(true);
-          }}
-        >
-          Export video
-        </button>
-        <button
-          disabled={busy || photos.length === 40}
-          onClick={() => pick("add")}
-        >
-          <Plus />
-          {busy ? "Loading…" : "Import memories"}
-        </button>
-      </header>
+      <Header
+        title="Year recap"
+        compact={advanced}
+        actions={
+          <>
+            <button
+              title="Undo"
+              aria-label="Undo"
+              disabled={busy || !history.undo}
+              onClick={() => restore()}
+            >
+              <Undo2 />
+            </button>
+            <button
+              title="Redo"
+              aria-label="Redo"
+              disabled={busy || !history.redo}
+              onClick={() => restore(true)}
+            >
+              <Redo2 />
+            </button>
+            <button onClick={() => mode(!advanced)}>
+              {advanced ? "Quick mode" : "Advanced editor"}
+            </button>
+            {advanced && exportVideo}
+          </>
+        }
+      >
+        Fly through a year of floating photos and clips, then cut to a closing
+        montage on the beat. Add your memories, pick a background and export.
+        Everything stays on this device.
+      </Header>
       <input
         hidden
         ref={input}
@@ -807,192 +974,36 @@ function Workspace({ picker }: { picker: ReactNode }) {
             connect={connect}
             loop={loop}
             toggleLoop={() => set({ loop: !loop })}
+            sample={demo && !busy}
           />
           {!advanced && project.audio && <Timeline />}
           {!advanced && !project.audio && <DecodeNotice />}
         </div>
-        <div className="controlsRail">
-          <Inspector key={String(advanced)} advanced={advanced} />
-          <div className="recapActions">
-            <button onClick={() => mode(!advanced)}>
-              {advanced ? "Back to quick mode" : "Open advanced editor"}
-            </button>
-            <button
-              className="primary"
-              disabled={busy || !photos.length}
-              onClick={() => {
-                pausePreview();
-                showExport(true);
-              }}
-            >
-              Export
-            </button>
+        {advanced ? (
+          <>
+            <div className="mediaRail">
+              {memories}
+              {background}
+            </div>
+            <div className="controlsRail">
+              <Inspector advanced />
+            </div>
+            <Timeline advanced />
+          </>
+        ) : (
+          <div className="controlsRail steps">
+            {memories}
+            {background}
+            <Inspector advanced={false} />
+            <section>
+              <h2>Export</h2>
+              <p>Your video is made in this browser. Nothing is uploaded.</p>
+              <div className="row">{exportVideo}</div>
+            </section>
           </div>
-        </div>
-        <div className="mediaRail">
-          <section className="heroPanel">
-            <h2>
-              Hero background
-              <Help name="Hero background" />
-            </h2>
-            <div className="row">
-              {hero && (
-                <>
-                  <img src={hero.thumb} alt={hero.name} />
-                  <small>
-                    {hero.clip
-                      ? "Video · " + hero.clip.duration.toFixed(1) + "s"
-                      : "Photo"}
-                  </small>
-                  <button onClick={() => selectClip("hero")}>
-                    Adjust framing
-                  </button>
-                </>
-              )}
-              <button disabled={busy} onClick={() => pick("hero")}>
-                {hero ? "Replace background" : "Import background"}
-              </button>
-              {hero && (
-                <button
-                  title="Remove background"
-                  disabled={busy}
-                  onClick={() => {
-                    set({ hero: undefined, heroSound: undefined });
-                    release(project.heroSound);
-                  }}
-                >
-                  <Trash2 />
-                </button>
-              )}
-            </div>
-          </section>
-          <section className="library">
-            <div className="row">
-              <h2>
-                Memories <small>{photos.length} / 40</small>
-              </h2>
-              <button
-                disabled={busy || photos.length < 2}
-                onClick={() => change(shuffle(photos))}
-              >
-                <Shuffle />
-                Randomize
-              </button>
-              <button
-                disabled={busy || !photos.length}
-                onClick={() => change([])}
-              >
-                Clear
-              </button>
-              <button
-                disabled={busy || photos.length < 2}
-                onClick={() => change(colourSort(photos))}
-              >
-                Auto Arrange
-              </button>
-            </div>
-            <p>
-              {demo ? "Import to replace the samples. " : ""}Drop 10–40 photos
-              and videos here. Select a memory to adjust framing or trim. Drag
-              to reorder. All media stays on this device.
-            </p>
-            <div className="photos">
-              {photos.map((photo, i) => (
-                <div
-                  className="card"
-                  key={i}
-                  onDrop={(e) => {
-                    const from = e.dataTransfer.getData("application/recap");
-                    if (from && !busy) {
-                      e.stopPropagation();
-                      e.preventDefault();
-                      change(move(photos, +from, i));
-                    }
-                  }}
-                >
-                  <button
-                    className="thumb"
-                    disabled={busy}
-                    draggable
-                    onDragStart={(e) =>
-                      e.dataTransfer.setData("application/recap", String(i))
-                    }
-                    onClick={() => {
-                      selectClip(photo.id);
-                    }}
-                  >
-                    <img draggable={false} src={photo.thumb} alt={photo.name} />
-                    <b>{i + 1}</b>
-                    {!photo.clip && <span className="duration">Photo</span>}
-                    {photo.clip && (
-                      <span className="duration">
-                        ▶ {photo.clip.duration.toFixed(1)}s
-                      </span>
-                    )}
-                  </button>
-                  <div className="actions">
-                    <button
-                      title="Move earlier"
-                      disabled={busy || !i}
-                      onClick={() => change(move(photos, i, i - 1))}
-                    >
-                      <ArrowLeft />
-                    </button>
-                    <button
-                      title="Move later"
-                      disabled={busy || i === photos.length - 1}
-                      onClick={() => change(move(photos, i, i + 1))}
-                    >
-                      <ArrowRight />
-                    </button>
-                    <button
-                      title={photo.clip ? "Replace video" : "Replace photo"}
-                      disabled={busy}
-                      onClick={() => pick(i)}
-                    >
-                      <Replace />
-                    </button>
-                    <button
-                      title={photo.clip ? "Remove video" : "Remove photo"}
-                      disabled={busy}
-                      onClick={() => change(photos.filter((v) => v !== photo))}
-                    >
-                      <Trash2 />
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
-        </div>
-        {advanced && <Timeline advanced />}
+        )}
       </div>
-      <details className="closing">
-        <summary>Closing montage media</summary>
-        <p>
-          Select memories in the order you want them to appear. Clear the
-          selection to use all memories.
-        </p>
-        <div className="order">
-          {photos.map((m, i) => (
-            <button
-              key={m.id}
-              aria-pressed={project.selection.includes(m.id!)}
-              onClick={() =>
-                set({
-                  order: "Subset",
-                  selection: project.selection.includes(m.id!)
-                    ? project.selection.filter((id) => id !== m.id)
-                    : [...project.selection, m.id!],
-                })
-              }
-            >
-              <img width="38" src={m.thumb} alt="" />
-              {i + 1}
-            </button>
-          ))}
-        </div>
-      </details>
+      {advanced && <MontageMedia />}
       {!advanced && (
         <section className="guide">
           <h2>Create a better recap</h2>
@@ -1040,6 +1051,38 @@ function Workspace({ picker }: { picker: ReactNode }) {
   );
 }
 
+function MontageMedia() {
+  const { photos, selection } = useRecap();
+  return (
+    <details className="closing">
+      <summary>Choose montage photos</summary>
+      <p>
+        Select memories in the order you want them to appear. Clear the
+        selection to use all memories.
+      </p>
+      <div className="order">
+        {photos.map((m, i) => (
+          <button
+            key={m.id}
+            aria-label={"Memory " + (i + 1)}
+            aria-pressed={selection.includes(m.id!)}
+            onClick={() =>
+              set({
+                order: "Subset",
+                selection: selection.includes(m.id!)
+                  ? selection.filter((id) => id !== m.id)
+                  : [...selection, m.id!],
+              })
+            }
+          >
+            <img width="38" src={m.thumb} alt="" />
+            {i + 1}
+          </button>
+        ))}
+      </div>
+    </details>
+  );
+}
 function DecodeNotice() {
   const message = notice();
   return message ? <p role="status">{message}</p> : null;
